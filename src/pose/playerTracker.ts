@@ -153,6 +153,11 @@ export class PlayerTracker {
 
   unregister(slot: PlayerSlot): void {
     this.slots = this.slots.filter((s) => s !== slot);
+    // The child is still there with the arms up: keep following it as someone who
+    // may register again – but only after lowering the arms (like after any gesture).
+    if (slot.kind === 'pose' && slot.anchor) {
+      this.pending.push({ anchor: { ...slot.anchor }, trackId: slot.trackId, lastSeen: slot.lastSeen, arms: new ArmGestureDetector(true) });
+    }
   }
 
   clear(): void {
@@ -163,7 +168,7 @@ export class PlayerTracker {
 
   private registerCandidates(unmatched: DetectedPose[], t: number, hold: number, flicker: number): void {
     const { tracking } = this.opts;
-    const assigned = assign(this.pending, unmatched, tracking.maxMatchDistance);
+    const assigned = assign(this.pending, unmatched, tracking.maxMatchDistance, tracking.idChangeMaxDistance);
     const taken = new Set(assigned.values());
     for (const pose of unmatched) {
       if (!taken.has(pose)) {
@@ -192,12 +197,13 @@ export class PlayerTracker {
 
   /** Assigns poses to existing players and returns the remaining ones. */
   private match(poses: DetectedPose[], t: number): DetectedPose[] {
-    const { maxMatchDistance, anchorFollow } = this.opts.tracking;
+    const { maxMatchDistance, idChangeMaxDistance, anchorFollow } = this.opts.tracking;
     for (const slot of this.slots) slot.pose = null;
     const assigned = assign(
       this.slots.filter((s) => s.kind === 'pose'),
       poses,
       maxMatchDistance,
+      idChangeMaxDistance,
     );
     for (const [slot, pose] of assigned) {
       slot.pose = pose;
@@ -244,16 +250,25 @@ function follow(item: Followed, pose: DetectedPose, rate: number): void {
  * most once). The same tracker id gives a bonus of half the match distance
  * and allows twice the distance (fast movements), but a pose clearly closer to
  * someone's remembered position wins – MoveNet swaps ids between people
- * standing close together.
+ * standing close together. A pose with a different known id is only taken
+ * within `maxIdChange`: the same child with a new id stands where it stood,
+ * another child does not.
  */
-function assign<T extends Followed>(items: readonly T[], poses: readonly DetectedPose[], maxDistance: number): Map<T, DetectedPose> {
+function assign<T extends Followed>(
+  items: readonly T[],
+  poses: readonly DetectedPose[],
+  maxDistance: number,
+  maxIdChange: number,
+): Map<T, DetectedPose> {
   const pairs: { item: T; pose: DetectedPose; cost: number }[] = [];
   for (const item of items) {
     if (!item.anchor) continue;
     for (const pose of poses) {
-      const sameId = item.trackId !== undefined && pose.trackId === item.trackId;
+      const known = item.trackId !== undefined && pose.trackId !== undefined;
+      const sameId = known && pose.trackId === item.trackId;
+      const limit = sameId ? maxDistance * 2 : known ? Math.min(maxDistance, maxIdChange) : maxDistance;
       const d = distance(item.anchor, pose.center);
-      if (d <= (sameId ? maxDistance * 2 : maxDistance)) pairs.push({ item, pose, cost: sameId ? d - maxDistance / 2 : d });
+      if (d <= limit) pairs.push({ item, pose, cost: sameId ? d - maxDistance / 2 : d });
     }
   }
   pairs.sort((a, b) => a.cost - b.cost);

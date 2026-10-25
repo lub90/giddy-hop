@@ -38,6 +38,12 @@ export const CONFIG = {
   tracking: {
     /** Max distance (in image widths) over which a person stays assigned to a player. */
     maxMatchDistance: 0.18,
+    /**
+     * A pose with another MoveNet tracker id is only taken over this close (in image
+     * widths) – MoveNet gave the same child a new id. A neighbouring child is further
+     * away, so a player never jumps to another child (e.g. one who just unregistered).
+     */
+    idChangeMaxDistance: 0.06,
     /** How fast a player's remembered position follows the person (0..1 per frame). */
     anchorFollow: 0.3,
     /** How long an arm (or both arms) must be held up for a gesture: register, ready, back. */
