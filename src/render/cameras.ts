@@ -85,17 +85,22 @@ export class OverviewCamera {
   private readonly center = new THREE.Vector3();
   private radius = 1;
 
+  private readonly minFar: number;
+
   constructor(track: Track, far: number) {
-    this.camera = new THREE.PerspectiveCamera(50, 1, 1, far * 3);
+    this.minFar = far * 3;
+    this.camera = new THREE.PerspectiveCamera(50, 1, 1, this.minFar);
     this.camera.layers.enable(LAYER_OVERVIEW);
     this.setTrack(track);
   }
 
-  /** Frames the given course. */
+  /** Frames the given course; long courses also need a longer view distance. */
   setTrack(track: Track): void {
     const b = track.bounds;
     this.center.set((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2);
     this.radius = Math.max(b.maxX - b.minX, b.maxZ - b.minZ, 40);
+    this.camera.far = Math.max(this.minFar, this.radius * 3);
+    this.camera.updateProjectionMatrix();
   }
 
   /** Slow orbit for the start screen. */

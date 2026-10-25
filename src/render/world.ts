@@ -64,7 +64,9 @@ export function buildCourseScenery(track: Track, treeCount: number): THREE.Group
   const b = track.bounds;
   const cx = (b.minX + b.maxX) / 2;
   const cz = (b.minZ + b.maxZ) / 2;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500), new THREE.MeshLambertMaterial({ color: GRASS }));
+  // Ground well beyond the course in every direction (also for very long courses).
+  const groundSize = Math.max(1500, 10 * Math.max(b.maxX - b.minX, b.maxZ - b.minZ));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize), new THREE.MeshLambertMaterial({ color: GRASS }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(cx, 0, cz);
   scene.add(ground);
