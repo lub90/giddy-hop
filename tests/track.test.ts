@@ -150,15 +150,43 @@ describe('Courses – show jumping and racetrack', () => {
       'pony-loop',
       'show-jumping',
       'racetrack',
+      'grand-trail-ride',
       'gallop-straight',
       'curve-snake',
     ]);
   });
 
   it('the jump courses have jumps', () => {
-    for (const id of ['grand-parcours', 'pony-loop', 'show-jumping', 'racetrack']) {
+    for (const id of ['grand-parcours', 'pony-loop', 'show-jumping', 'racetrack', 'grand-trail-ride']) {
       expect(byId(id).track.obstacles.some((o) => isJump(o.type))).toBe(true);
     }
+  });
+
+  it('grand trail ride: really long, a jump right after every curve, one long straight', () => {
+    const { track, course } = byId('grand-trail-ride');
+    const segs = course.def.segments;
+    expect(track.length).toBeGreaterThan(900);
+    expect(track.length).toBeGreaterThan(Math.max(...COURSES.filter((c) => c.id !== 'grand-trail-ride').map((c) => new Track(c.def).length)));
+    // After every curve the next straight starts with a jump.
+    const curves = segs.map((s, i) => [s, i] as const).filter(([s]) => s.kind === 'curve');
+    expect(curves.length).toBeGreaterThanOrEqual(8);
+    for (const [, i] of curves) {
+      const next = segs[i + 1];
+      expect(next?.kind).toBe('straight');
+      const first = (next.obstacles ?? []).find((o) => isJump(o.type));
+      expect(first, `jump after the curve at segment ${i}`).toBeDefined();
+      expect(first!.at).toBeLessThanOrEqual(15);
+    }
+    // The long straight: jumps close together at its beginning, then only galloping.
+    const long = segs.reduce((a, s) => (s.kind === 'straight' && segmentLength(s) > segmentLength(a) ? s : a));
+    expect(segmentLength(long)).toBeGreaterThanOrEqual(300);
+    const jumps = (long.obstacles ?? []).filter((o) => isJump(o.type)).map((o) => o.at).sort((a, b) => a - b);
+    expect(jumps.length).toBeGreaterThanOrEqual(3);
+    for (let k = 1; k < jumps.length; k++) {
+      expect(jumps[k] - jumps[k - 1]).toBeGreaterThanOrEqual(8);
+      expect(jumps[k] - jumps[k - 1]).toBeLessThanOrEqual(15);
+    }
+    expect(segmentLength(long) - jumps.at(-1)!).toBeGreaterThan(200);
   });
 
   it('gallop straight: only straight ahead, nothing on the track', () => {

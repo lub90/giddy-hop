@@ -48,6 +48,9 @@ of a curve, on the center line of a straight.
 ## Tips
 
 - Riding speed is up to ~9 m/s; a course of 300–400 m takes about one minute.
+  The race ends after 150 s at the latest – on long courses later, after the
+  time needed at an average of 3.5 m/s (`race.timeoutSeconds`,
+  `race.timeoutMinAverageSpeed`), so a 1 km course gets almost 5 minutes.
 - Leave at least ~8 m between two jumps so a jump can land before the next one.
 - The course must not cross itself; `npm test` checks this for every course.
 - Keep the total of all curve angles in mind: the start and finish gates are

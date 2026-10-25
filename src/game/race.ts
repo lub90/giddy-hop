@@ -76,7 +76,13 @@ export class Race {
   }
 
   get isOver(): boolean {
-    return this.stopped || this.horses.every((h) => h.finished) || this.time >= this.cfg.race.timeoutSeconds;
+    return this.stopped || this.horses.every((h) => h.finished) || this.time >= this.timeLimit;
+  }
+
+  /** Latest end of the race (s): the configured timeout, more on long courses. */
+  get timeLimit(): number {
+    const { timeoutSeconds, timeoutMinAverageSpeed } = this.cfg.race;
+    return Math.max(timeoutSeconds, this.track.length / timeoutMinAverageSpeed);
   }
 
   /**

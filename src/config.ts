@@ -167,7 +167,10 @@ export const CONFIG = {
     portraitSeconds: 5,
     /** How long "Los!" is shown at the start of the race (s). */
     goSeconds: 1,
+    /** The race ends at the latest after this time (s) … */
     timeoutSeconds: 150,
+    /** … or, on long courses, after the time needed at this average speed (m/s) – whichever is longer. */
+    timeoutMinAverageSpeed: 3.5,
     /** Wait at least this long after the race ends before showing the results. */
     resultsDelaySeconds: 2,
     /** How long the award ceremony is shown before the game goes back to registration (s). */

@@ -254,12 +254,21 @@ describe('Race – finish and ranking', () => {
   it('ends after the timeout and ranks unfinished players by distance', () => {
     const c = cfg();
     c.race.timeoutSeconds = 5;
+    c.race.timeoutMinAverageSpeed = 1000;
     const race = new Race(new Track(straight(1000)), 2, c);
     ride(race, 6, (p) => input({ drive: p === 1 ? 1 : 0 }));
     expect(race.isOver).toBe(true);
     const res = race.results();
     expect(res[1].rank).toBe(1);
     expect(res[0].finished).toBe(false);
+  });
+
+  it('gives long courses more time than the timeout, so riders are not stopped before the finish', () => {
+    const c = cfg();
+    expect(new Race(new Track(straight(200)), 1, c).timeLimit).toBe(c.race.timeoutSeconds);
+    const long = new Race(new Track(straight(1000)), 1, c);
+    expect(long.timeLimit).toBeCloseTo(1000 / c.race.timeoutMinAverageSpeed, 6);
+    expect(long.timeLimit).toBeGreaterThan(c.race.timeoutSeconds);
   });
 
   it('starts the horses side by side', () => {

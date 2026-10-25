@@ -1,0 +1,110 @@
+# A really long ride (~1 km, about two minutes): a curvy part with a jump after
+# every turn, one long straight – a row of jumps close together at its start,
+# then nothing but galloping – and a second curvy part with a jump after every turn.
+# The curves alternate left and right, so the track zigzags forward and never
+# comes back on itself.
+# Format: see courses/README.md
+
+name:
+  de: Großer Ausritt
+  en: Grand Trail Ride
+description:
+  de: Sehr lange Strecke – Kurven mit einem Sprung nach jeder Biegung, dann eine lange Gerade mit einer Sprungreihe und viel Platz zum Galoppieren, dann wieder Kurven.
+  en: Very long track – curves with a jump after every bend, then a long straight with a row of jumps and lots of room to gallop, then curves again.
+order: 5
+
+width: 8
+grass: 4
+
+segments:
+  - straight: 30
+
+  # --- Curvy part 1: a jump after every turn ---
+  - curve: right
+    angle: 90
+    radius: 25
+    carrots: 2
+  - straight: 30
+    obstacles:
+      - { at: 10, type: fence }
+
+  - curve: left
+    angle: 120
+    radius: 22
+    carrots: 2
+  - straight: 30
+    obstacles:
+      - { at: 10, type: hedge }
+
+  - curve: right
+    angle: 90
+    radius: 25
+    carrots: 2
+  - straight: 30
+    obstacles:
+      - { at: 10, type: wall }
+
+  - curve: left
+    angle: 90
+    radius: 25
+    carrots: 2
+  - straight: 30
+    obstacles:
+      - { at: 10, type: water }
+
+  - curve: right
+    angle: 30
+    radius: 30
+  - straight: 30
+    obstacles:
+      - { at: 10, type: fence }
+
+  # --- The long straight: a row of jumps close together, then just galloping ---
+  - straight: 320
+    obstacles:
+      - { at: 15, type: hedge }
+      - { at: 27, type: fence }
+      - { at: 39, type: wall }
+      - { at: 51, type: fence }
+      - { at: 160, type: carrot }
+      - { at: 230, type: carrot }
+
+  # --- Curvy part 2: a jump after every turn ---
+  - curve: left
+    angle: 90
+    radius: 25
+    carrots: 2
+  - straight: 30
+    obstacles:
+      - { at: 10, type: water }
+
+  - curve: right
+    angle: 120
+    radius: 22
+    carrots: 2
+  - straight: 30
+    obstacles:
+      - { at: 10, type: fence }
+
+  - curve: left
+    angle: 90
+    radius: 25
+    carrots: 2
+  - straight: 30
+    obstacles:
+      - { at: 10, type: hedge }
+
+  - curve: right
+    angle: 90
+    radius: 25
+    carrots: 2
+  - straight: 30
+    obstacles:
+      - { at: 10, type: wall }
+
+  - curve: left
+    angle: 30
+    radius: 30
+  - straight: 40   # finish straight
+    obstacles:
+      - { at: 10, type: fence }
