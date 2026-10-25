@@ -23,7 +23,16 @@ const standardMat = new THREE.MeshLambertMaterial({ color: '#2a5fa8' });
 const pillarMat = new THREE.MeshLambertMaterial({ color: '#f2efe6' });
 const hedgeMat = new THREE.MeshLambertMaterial({ color: '#2f6b2e' });
 const bushMat = new THREE.MeshLambertMaterial({ color: '#3c7f34', flatShading: true });
-const waterMat = new THREE.MeshPhongMaterial({ color: '#4fb6f2', emissive: '#0d3a5c', shininess: 90, specular: '#e6f8ff' });
+const waterMat = new THREE.MeshPhongMaterial({
+  color: '#4fb6f2',
+  emissive: '#0d3a5c',
+  shininess: 90,
+  specular: '#e6f8ff',
+  // Lies on the sand strip, which is pulled forward in depth (see ribbon in world.ts): one layer above it.
+  polygonOffset: true,
+  polygonOffsetFactor: -3,
+  polygonOffsetUnits: -12,
+});
 const edgeMat = new THREE.MeshLambertMaterial({ color: '#ffffff' });
 const splashMat = new THREE.MeshLambertMaterial({ color: '#e6f6ff' });
 let poleMat: THREE.MeshLambertMaterial | null = null;

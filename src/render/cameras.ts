@@ -25,7 +25,8 @@ export class RiderCamera {
     private readonly baseFov: number,
     far: number,
   ) {
-    this.camera = new THREE.PerspectiveCamera(baseFov, 1, 0.1, far);
+    // Near plane not closer than needed: depth precision in the distance depends on it.
+    this.camera = new THREE.PerspectiveCamera(baseFov, 1, 0.3, far);
     this.camera.layers.enable(playerLayer(index));
   }
 

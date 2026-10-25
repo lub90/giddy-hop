@@ -20,8 +20,16 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-/** A flat strip along the track between two lateral offsets. */
-function ribbon(track: Track, from: number, to: number, y: number, color: string): THREE.Mesh {
+/**
+ * A flat strip along the track between two lateral offsets.
+ *
+ * The strips lie only centimetres above the ground and above each other. In
+ * the distance the depth buffer cannot tell them apart any more, and they
+ * flicker through each other (z-fighting). `layer` (1 = on the ground,
+ * 2 = on that strip, …) pulls each strip towards the camera in depth, so the
+ * upper one always wins, at any distance.
+ */
+function ribbon(track: Track, from: number, to: number, y: number, color: string, layer: number): THREE.Mesh {
   const pos: number[] = [];
   const idx: number[] = [];
   track.samples.forEach((p, i) => {
@@ -37,7 +45,11 @@ function ribbon(track: Track, from: number, to: number, y: number, color: string
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+  const material = new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
+  material.polygonOffset = true;
+  material.polygonOffsetFactor = -layer;
+  material.polygonOffsetUnits = -4 * layer;
+  return new THREE.Mesh(geo, material);
 }
 
 /** Places a plane/object across the track at distance s, facing approaching riders. */
@@ -71,8 +83,8 @@ export function buildCourseScenery(track: Track, treeCount: number): THREE.Group
   ground.position.set(cx, 0, cz);
   scene.add(ground);
 
-  scene.add(ribbon(track, -track.railOffset, track.railOffset, 0.01, SHOULDER));
-  scene.add(ribbon(track, -track.halfWidth, track.halfWidth, 0.02, SAND));
+  scene.add(ribbon(track, -track.railOffset, track.railOffset, 0.01, SHOULDER, 1));
+  scene.add(ribbon(track, -track.halfWidth, track.halfWidth, 0.02, SAND, 2));
 
   addRails(scene, track);
   addTrees(scene, track, treeCount);
@@ -187,10 +199,12 @@ function addGates(scene: THREE.Object3D, track: Track): void {
   gate(2, t('gate.start'), '#2f7d32');
   gate(track.length, t('gate.finish'), '#c0392b');
 
-  const line = new THREE.Mesh(
-    new THREE.PlaneGeometry(track.halfWidth * 2, 1),
-    new THREE.MeshLambertMaterial({ map: checkerTexture() }),
-  );
+  const lineMaterial = new THREE.MeshLambertMaterial({ map: checkerTexture() });
+  // Lies on the sand strip (see ribbon): one depth layer above it.
+  lineMaterial.polygonOffset = true;
+  lineMaterial.polygonOffsetFactor = -3;
+  lineMaterial.polygonOffsetUnits = -12;
+  const line = new THREE.Mesh(new THREE.PlaneGeometry(track.halfWidth * 2, 1), lineMaterial);
   line.rotation.x = -Math.PI / 2;
   const holder = new THREE.Group();
   holder.add(line);
