@@ -4,6 +4,7 @@ import { clearOverrides, loadOverrides, saveOverrides } from '../core/persist';
 import type { GestureAnalyzer } from '../input/gestureAnalyzer';
 import type { PlayerSlot } from '../pose/playerTracker';
 import type { CameraView } from '../ui/cameraView';
+import { GESTURE_TUNABLES, type Range } from './gestureTunables';
 
 export const CONFIG_STORAGE_KEY = 'giddyhop.config.v1';
 /** Key used before the project was renamed; still read so tuned values survive. */
@@ -22,26 +23,11 @@ export interface DebugStats {
   slots: readonly PlayerSlot<GestureAnalyzer>[];
 }
 
-type Range = [min: number, max: number, step?: number];
-
-/** Tunable parameters shown in the panel, grouped like CONFIG. */
+/** Tunable parameters shown in the panel, grouped like CONFIG (gesture sections in their old places). */
 export const TUNABLES: Record<string, Record<string, Range>> = {
-  steer: { fullLeanDegrees: [5, 45, 0.5], curveExponent: [1, 3, 0.1], smoothing: [0.05, 1, 0.05] },
-  gallop: {
-    minAmplitude: [0.005, 0.15, 0.005],
-    adaptiveHysteresis: [0, 0.8, 0.05],
-    halfCyclesAveraged: [2, 12, 1],
-    cadenceMin: [0, 2, 0.05],
-    cadenceFull: [0.8, 4, 0.05],
-    positionSmoothing: [0.1, 1, 0.05],
-    responsePerSecond: [0.5, 10, 0.5],
-  },
-  jump: {
-    minRise: [0.1, 1, 0.01],
-    windowSeconds: [0.2, 1.5, 0.05],
-    confirmFrames: [1, 5, 1],
-    cooldownSeconds: [0.2, 2, 0.05],
-  },
+  steer: GESTURE_TUNABLES.steer,
+  gallop: GESTURE_TUNABLES.gallop,
+  jump: GESTURE_TUNABLES.jump,
   horse: {
     maxSpeed: [3, 15, 0.5],
     minSpeed: [0, 4, 0.1],
@@ -56,8 +42,8 @@ export const TUNABLES: Record<string, Record<string, Range>> = {
   },
   scoring: { faultPenaltySeconds: [0, 10, 0.5], carrotBonusSeconds: [0, 5, 0.5] },
   jumpAssist: { zoneBefore: [2, 15, 0.5], airTime: [0.4, 1.5, 0.05], height: [0.8, 3, 0.1], freeJumpVelocity: [2, 8, 0.1] },
-  tracking: { maxMatchDistance: [0.05, 0.4, 0.01], registerHoldSeconds: [0.2, 3, 0.1] },
-  detection: { minKeypointScore: [0.1, 0.8, 0.05] },
+  tracking: GESTURE_TUNABLES.tracking,
+  detection: GESTURE_TUNABLES.detection,
   race: { timeoutSeconds: [30, 300, 5], timeoutMinAverageSpeed: [1, 9, 0.5], resultsSeconds: [5, 120, 5], celebrationPauseSeconds: [0, 10, 0.5] },
   render: { pixelRatio: [0.5, 2, 0.25] },
   audio: { volume: [0, 1, 0.05], hoofVolume: [0, 5, 0.05], whinnyVolume: [0, 2, 0.05] },

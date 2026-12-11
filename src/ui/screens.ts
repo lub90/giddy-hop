@@ -5,6 +5,7 @@ import { currentLanguage, LANGUAGE_NAMES, LANGUAGES, localized, t } from '../i18
 import type { CameraInfo } from '../pose/camera';
 import { horseIconSvg, type HorseCoat } from './horseIcon';
 import type { PlayerSlot, PlayerTracker } from '../pose/playerTracker';
+import { cameraArea, cardStatus, gestureHints, slotCards, type CardStatus } from './signIn';
 
 const ROSETTES = ['🥇', '🥈', '🥉', '🎀'];
 
@@ -15,19 +16,11 @@ function formatTime(time: number | null): string {
   return `${Math.floor(time / 60)}:${(time % 60).toFixed(1).padStart(4, '0')}`;
 }
 
-export interface SlotStatus {
-  text: string;
-  /** CSS state class of the card. */
-  state: 'free' | 'registered' | 'ready' | 'missing';
-}
+export type SlotStatus = CardStatus;
 
 /** What a player card in the lobby says. */
 export function slotStatus(slot: PlayerSlot | undefined): SlotStatus {
-  if (!slot) return { text: t('slot.free'), state: 'free' };
-  if (slot.ready) return { text: t('slot.ready'), state: 'ready' };
-  if (slot.kind === 'keyboard') return { text: t('slot.keyboard'), state: 'registered' };
-  if (!slot.pose) return { text: t('slot.missing'), state: 'missing' };
-  return { text: t('slot.registered'), state: 'registered' };
+  return cardStatus(slot, t);
 }
 
 /**
@@ -126,12 +119,8 @@ export class Screens {
          <section class="reg-players">
            <p class="hint">${t('register.position')}</p>
            <p class="hint small safety">${t('register.safety')}</p>
-           ${cameraProblem ? `<p class="hint err">${escapeHtml(cameraProblem)}</p>` : '<div class="camera-slot"></div>'}
-           <ul class="gestures">
-             <li>${t('register.gestureJoin')}</li>
-             <li>${t('register.gestureReady')}</li>
-             <li>${t('register.gestureBack')}</li>
-           </ul>
+           ${cameraArea(cameraProblem)}
+           ${gestureHints(t)}
            <div class="slots"></div>
            <p class="hint">${t('register.whenReady')}</p>
          </section>
@@ -188,17 +177,8 @@ export class Screens {
     coats: readonly HorseCoat[],
   ): void {
     if (!this.slotsEl) return;
-    const cards: string[] = [];
-    for (let n = 0; n < maxPlayers; n++) {
-      const slot = tracker.slots.find((s) => s.number === n);
-      const status = slotStatus(slot);
-      cards.push(
-        `<div class="slot ${status.state}" style="--player:${colors[n]}">
-           <div class="slot-name">${n + 1}. ${horseIconSvg(coats[n])} ${escapeHtml(names[n])}</div><div class="slot-state">${status.text}</div>
-         </div>`,
-      );
-    }
-    const html = cards.join('');
+    const players = names.map((name, n) => ({ name, color: colors[n], icon: horseIconSvg(coats[n]) }));
+    const html = slotCards(tracker.slots, maxPlayers, players, t);
     if (this.slotsEl.dataset.html !== html) {
       this.slotsEl.dataset.html = html;
       this.slotsEl.innerHTML = html;
