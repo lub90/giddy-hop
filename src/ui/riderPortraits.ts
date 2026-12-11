@@ -1,7 +1,6 @@
-import { t } from '../i18n';
+import type { Translate } from '../core/translate';
 import type { PlayerSlot } from '../pose/playerTracker';
 import type { Rect } from '../render/layout';
-import { horseIconSvg, type HorseCoat } from './horseIcon';
 import { followCrop, portraitCrop, type CropRect } from './portraitCrop';
 
 /** How fast the crop follows the child (per frame). */
@@ -10,7 +9,7 @@ const FOLLOW = 0.2;
 /**
  * Before the start: every player's quadrant shows the camera picture of the
  * child riding that horse (head and shoulders), so each child knows which
- * screen is theirs. Keyboard riders get their horse instead.
+ * screen is theirs. Keyboard riders get their icon (the game's: e.g. their horse) instead.
  */
 export class RiderPortraits {
   private cards: { el: HTMLElement; canvas: HTMLCanvasElement; crop: CropRect | null }[] = [];
@@ -18,21 +17,23 @@ export class RiderPortraits {
   constructor(
     private readonly container: HTMLElement,
     private readonly video: HTMLVideoElement,
+    private readonly t: Translate,
   ) {}
 
   get visible(): boolean {
     return this.cards.length > 0;
   }
 
-  show(names: readonly string[], colors: readonly string[], coats: readonly HorseCoat[]): void {
+  /** `icons`: HTML of each player's icon, shown in the frame and next to the name. */
+  show(names: readonly string[], colors: readonly string[], icons: readonly string[]): void {
     this.hide();
     this.cards = names.map((name, i) => {
       const el = document.createElement('div');
       el.className = 'portrait';
       el.style.setProperty('--player', colors[i]);
       el.innerHTML = `
-        <div class="portrait-frame"><canvas></canvas><div class="portrait-horse">${horseIconSvg(coats[i])}</div></div>
-        <div class="portrait-name">${t('portrait.thatsYou')} ${horseIconSvg(coats[i])} ${escapeHtml(name)}</div>`;
+        <div class="portrait-frame"><canvas></canvas><div class="portrait-horse">${icons[i]}</div></div>
+        <div class="portrait-name">${this.t('portrait.thatsYou')} ${icons[i]} ${escapeHtml(name)}</div>`;
       this.container.appendChild(el);
       return { el, canvas: el.querySelector('canvas')!, crop: null };
     });

@@ -3,6 +3,7 @@
  * fakes for document, elements and canvas (no DOM library).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { t } from '../src/i18n';
 import { RiderPortraits } from '../src/ui/riderPortraits';
 import { portraitCrop, type CropRect } from '../src/ui/portraitCrop';
 import { horseIconSvg, type HorseCoat } from '../src/ui/horseIcon';
@@ -73,11 +74,12 @@ const COATS: HorseCoat[] = [
   { coat: '#333333', mane: '#111111' },
 ];
 const COLORS = ['#e63946', '#2a9df4', '#2ec27e'];
+const ICONS = COATS.map(horseIconSvg);
 
 function setup(videoW = 1280, videoH = 720) {
   const container = { appendChild: vi.fn() };
   const video = { videoWidth: videoW, videoHeight: videoH };
-  const portraits = new RiderPortraits(container as unknown as HTMLElement, video as unknown as HTMLVideoElement);
+  const portraits = new RiderPortraits(container as unknown as HTMLElement, video as unknown as HTMLVideoElement, t);
   return { portraits, container, video };
 }
 
@@ -94,7 +96,7 @@ describe('RiderPortraits – cards', () => {
   it('one card per name with --player colour, horse icon, "Du reitest" text and escaped name', () => {
     const { portraits, container } = setup();
     expect(portraits.visible).toBe(false);
-    portraits.show(['Blitz', '<b>Tom & "Jo"</b>'], COLORS, COATS);
+    portraits.show(['Blitz', '<b>Tom & "Jo"</b>'], COLORS, ICONS);
     expect(portraits.visible).toBe(true);
     expect(divs).toHaveLength(2);
     expect(container.appendChild).toHaveBeenCalledTimes(2);
@@ -110,9 +112,9 @@ describe('RiderPortraits – cards', () => {
 
   it('show() replaces earlier cards; hide() removes them', () => {
     const { portraits } = setup();
-    portraits.show(['A'], COLORS, COATS);
+    portraits.show(['A'], COLORS, ICONS);
     const first = divs[0];
-    portraits.show(['B', 'C'], COLORS, COATS);
+    portraits.show(['B', 'C'], COLORS, ICONS);
     expect(first.el.remove).toHaveBeenCalledTimes(1);
     portraits.hide();
     expect(divs[1].el.remove).toHaveBeenCalled();
@@ -122,7 +124,7 @@ describe('RiderPortraits – cards', () => {
 
   it('layout() positions each card in pixels', () => {
     const { portraits } = setup();
-    portraits.show(['A', 'B'], COLORS, COATS);
+    portraits.show(['A', 'B'], COLORS, ICONS);
     portraits.layout([{ x: 1, y: 2, w: 300, h: 200 }]);
     expect(divs[0].el.style).toMatchObject({ left: '1px', top: '2px', width: '300px', height: '200px' });
     expect(divs[1].el.style.left).toBeUndefined();
@@ -132,7 +134,7 @@ describe('RiderPortraits – cards', () => {
 describe('RiderPortraits – drawing', () => {
   it('a keyboard rider gets class no-picture and nothing is drawn', () => {
     const { portraits } = setup();
-    portraits.show(['A'], COLORS, COATS);
+    portraits.show(['A'], COLORS, ICONS);
     portraits.draw([keyboardSlot()]);
     expect(divs[0].toggles).toEqual([['no-picture', true]]);
     expect(divs[0].canvas.getContext).not.toHaveBeenCalled();
@@ -142,7 +144,7 @@ describe('RiderPortraits – drawing', () => {
 
   it('a pose rider: mirrored draw with source x = videoW − crop.x − crop.w', () => {
     const { portraits, video } = setup();
-    portraits.show(['A'], COLORS, COATS);
+    portraits.show(['A'], COLORS, ICONS);
     const p = child(400);
     portraits.draw([poseSlot(p)]);
     const c = portraitCrop(p, 1280, 720, 200 / 100)!;
@@ -158,7 +160,7 @@ describe('RiderPortraits – drawing', () => {
 
   it('the crop follows the child at rate 0.2 per frame', () => {
     const { portraits } = setup();
-    portraits.show(['A'], COLORS, COATS);
+    portraits.show(['A'], COLORS, ICONS);
     const a = portraitCrop(child(400), 1280, 720, 2)!;
     const b = portraitCrop(child(800, 350), 1280, 720, 2)!;
     portraits.draw([poseSlot(child(400))]);
@@ -171,7 +173,7 @@ describe('RiderPortraits – drawing', () => {
 
   it('once a picture was seen, a lost pose keeps the last crop (still drawn, no no-picture)', () => {
     const { portraits } = setup();
-    portraits.show(['A'], COLORS, COATS);
+    portraits.show(['A'], COLORS, ICONS);
     portraits.draw([poseSlot(child(400))]);
     portraits.draw([poseSlot(null)]);
     expect(divs[0].toggles).toEqual([['no-picture', false], ['no-picture', false]]);
@@ -180,7 +182,7 @@ describe('RiderPortraits – drawing', () => {
 
   it('no picture before the video has a size', () => {
     const { portraits, video } = setup(0, 0);
-    portraits.show(['A'], COLORS, COATS);
+    portraits.show(['A'], COLORS, ICONS);
     portraits.draw([poseSlot(child(400))]);
     expect(divs[0].toggles).toEqual([['no-picture', true]]);
     video.videoWidth = 1280;
@@ -191,7 +193,7 @@ describe('RiderPortraits – drawing', () => {
 
   it('cards with zero CSS size are skipped entirely', () => {
     const { portraits } = setup();
-    portraits.show(['A'], COLORS, COATS);
+    portraits.show(['A'], COLORS, ICONS);
     divs[0].canvas.clientWidth = 0;
     portraits.draw([poseSlot(child(400))]);
     expect(divs[0].toggles).toEqual([]);
@@ -200,7 +202,7 @@ describe('RiderPortraits – drawing', () => {
 
   it('cards are matched to slots by index (race order)', () => {
     const { portraits } = setup();
-    portraits.show(['A', 'B'], COLORS, COATS);
+    portraits.show(['A', 'B'], COLORS, ICONS);
     portraits.draw([keyboardSlot(), poseSlot(child(400))]);
     expect(divs[0].toggles).toEqual([['no-picture', true]]);
     expect(divs[1].toggles).toEqual([['no-picture', false]]);
@@ -210,7 +212,7 @@ describe('RiderPortraits – drawing', () => {
 describe('RiderPortraits – snapshot', () => {
   it('JPEG (quality 0.85) for riders with a picture, null for keyboard riders', () => {
     const { portraits } = setup();
-    portraits.show(['A', 'B'], COLORS, COATS);
+    portraits.show(['A', 'B'], COLORS, ICONS);
     expect(portraits.snapshot()).toEqual([null, null]);
     portraits.draw([poseSlot(child(400)), keyboardSlot()]);
     expect(portraits.snapshot()).toEqual(['data:image/jpeg;q=0.85', null]);

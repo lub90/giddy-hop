@@ -1,5 +1,5 @@
 import i18next from 'i18next';
-import { LANGUAGES, type Language, type Localized } from '../game/courseFormat';
+import { LANGUAGES, type Language, type Localized } from './languages';
 import de from './de.json';
 import en from './en.json';
 

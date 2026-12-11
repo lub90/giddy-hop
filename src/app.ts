@@ -26,7 +26,7 @@ import { buildCourseScenery, disposeTree, setupEnvironment } from './render/worl
 import { CameraView } from './ui/cameraView';
 import { Hud, type HudState } from './ui/hud';
 import { RiderPortraits } from './ui/riderPortraits';
-import type { HorseCoat } from './ui/horseIcon';
+import { horseIconSvg, type HorseCoat } from './ui/horseIcon';
 import { Screens } from './ui/screens';
 import { SoundSettings } from './ui/soundSettings';
 
@@ -126,7 +126,7 @@ export class App {
     this.overview = new OverviewCamera(this.flow.currentTrack, CONFIG.render.viewDistance);
     this.cameraView = new CameraView(el.video);
     this.hud = new Hud(el.hud, CONFIG.hud.gaitThresholds);
-    this.portraits = new RiderPortraits(el.hud, el.video);
+    this.portraits = new RiderPortraits(el.hud, el.video, t);
     this.screens = new Screens(el.overlay);
     this.debug = new DebugPanel(el.debug, this.cameraView, () => this.renderer.setPixelRatio(CONFIG.render.pixelRatio), {
       whinny: () => this.sounds.whinny(),
@@ -209,11 +209,11 @@ export class App {
     const { width, height } = CONFIG.camera;
     try {
       try {
-        await startCamera(this.el.video, width, height, id);
+        await startCamera(this.el.video, width, height, t, id);
       } catch (err) {
         if (!id) throw err;
         console.warn('Camera not available, using the default one', err);
-        await startCamera(this.el.video, width, height);
+        await startCamera(this.el.video, width, height, t);
       }
       this.cameraError = null;
       if (this.flow.phase === 'startup') this.screens.startup(t('startup.model'));
@@ -225,7 +225,7 @@ export class App {
     }
     this.cameraId = activeCameraId(this.el.video);
     // Device names are only available once camera permission was granted.
-    this.cameras = await listCameras().catch(() => []);
+    this.cameras = await listCameras(t).catch(() => []);
   }
 
   /** Camera selection on the start screen. */
@@ -238,7 +238,7 @@ export class App {
 
   /** A camera was plugged in or out: update the list, replace a vanished camera. */
   private async onDevicesChanged(): Promise<void> {
-    this.cameras = await listCameras().catch(() => []);
+    this.cameras = await listCameras(t).catch(() => []);
     const current = chooseCamera(this.cameraId, this.cameras);
     if (!current && this.cameras.length > 0) await this.openCamera(chooseCamera(loadSetting(CAMERA_SETTING_KEY), this.cameras));
     if (this.flow.phase === 'register') this.showRegistration();
@@ -368,7 +368,7 @@ export class App {
         );
         this.screens.countdown();
         // First the children see themselves in their quadrant, then their horse.
-        this.portraits.show(this.playerNames(), this.playerColors(), this.playerCoats());
+        this.portraits.show(this.playerNames(), this.playerColors(), this.playerCoats().map(horseIconSvg));
         break;
       }
       case 'race':

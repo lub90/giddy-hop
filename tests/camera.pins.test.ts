@@ -2,7 +2,7 @@
 // with hand-made fakes for navigator.mediaDevices, MediaStream and the video element.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activeCameraId, listCameras, startCamera, stopCamera } from '../src/pose/camera';
-import { setLanguage } from '../src/i18n';
+import { setLanguage, t } from '../src/i18n';
 
 class FakeTrack {
   readonly stop = vi.fn();
@@ -51,7 +51,7 @@ afterEach(() => {
 describe('startCamera – constraints', () => {
   it('with a device id: deviceId exact, no facingMode, ideal width/height, no audio', async () => {
     const v = fakeVideo();
-    await startCamera(asVideo(v), 1280, 720, 'usb-cam');
+    await startCamera(asVideo(v), 1280, 720, t, 'usb-cam');
     expect(getUserMedia).toHaveBeenCalledTimes(1);
     expect(getUserMedia.mock.calls[0][0]).toEqual({
       video: { width: { ideal: 1280 }, height: { ideal: 720 }, deviceId: { exact: 'usb-cam' } },
@@ -62,7 +62,7 @@ describe('startCamera – constraints', () => {
 
   it.each([[undefined], [null], ['']])('without a device id (%j): facingMode "user", no deviceId', async (id) => {
     const v = fakeVideo();
-    await startCamera(asVideo(v), 640, 480, id as string | null | undefined);
+    await startCamera(asVideo(v), 640, 480, t, id as string | null | undefined);
     expect(getUserMedia.mock.calls[0][0]).toEqual({
       video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
       audio: false,
@@ -71,7 +71,7 @@ describe('startCamera – constraints', () => {
 
   it('attaches the stream, mutes, sets playsInline and plays', async () => {
     const v = fakeVideo();
-    await startCamera(asVideo(v), 1280, 720);
+    await startCamera(asVideo(v), 1280, 720, t);
     expect(v.srcObject).toBeInstanceOf(FakeMediaStream);
     expect(v.muted).toBe(true);
     expect(v.playsInline).toBe(true);
@@ -80,7 +80,7 @@ describe('startCamera – constraints', () => {
 
   it('waits for loadedmetadata when readyState is 0 before playing', async () => {
     const v = fakeVideo(0);
-    const started = startCamera(asVideo(v), 1280, 720);
+    const started = startCamera(asVideo(v), 1280, 720, t);
     await vi.waitFor(() => expect(v.onloadedmetadata).toBeTypeOf('function'));
     expect(v.play).not.toHaveBeenCalled();
     v.onloadedmetadata!();
@@ -92,9 +92,9 @@ describe('startCamera – constraints', () => {
     const v = fakeVideo();
     const first = new FakeMediaStream([new FakeTrack('a'), new FakeTrack('a2')]);
     getUserMedia.mockResolvedValueOnce(first);
-    await startCamera(asVideo(v), 1280, 720, 'a');
+    await startCamera(asVideo(v), 1280, 720, t, 'a');
     expect(first.tracks[0].stop).not.toHaveBeenCalled();
-    await startCamera(asVideo(v), 1280, 720, 'b');
+    await startCamera(asVideo(v), 1280, 720, t, 'b');
     expect(first.tracks[0].stop).toHaveBeenCalledTimes(1);
     expect(first.tracks[1].stop).toHaveBeenCalledTimes(1);
     expect(v.srcObject).not.toBe(first);
@@ -102,7 +102,7 @@ describe('startCamera – constraints', () => {
 
   it('propagates getUserMedia rejections (e.g. permission denied)', async () => {
     getUserMedia.mockRejectedValueOnce(new Error('NotAllowedError'));
-    await expect(startCamera(asVideo(fakeVideo()), 1280, 720)).rejects.toThrow('NotAllowedError');
+    await expect(startCamera(asVideo(fakeVideo()), 1280, 720, t)).rejects.toThrow('NotAllowedError');
   });
 });
 
@@ -111,12 +111,12 @@ describe('startCamera – no camera API', () => {
 
   it('throws the German startup.noCameraApi text when mediaDevices is missing', async () => {
     vi.stubGlobal('navigator', {});
-    await expect(startCamera(asVideo(fakeVideo()), 1280, 720)).rejects.toThrow(germanText);
+    await expect(startCamera(asVideo(fakeVideo()), 1280, 720, t)).rejects.toThrow(germanText);
   });
 
   it('throws the same when getUserMedia is missing', async () => {
     vi.stubGlobal('navigator', { mediaDevices: {} });
-    await expect(startCamera(asVideo(fakeVideo()), 1280, 720)).rejects.toThrow(germanText);
+    await expect(startCamera(asVideo(fakeVideo()), 1280, 720, t)).rejects.toThrow(germanText);
   });
 
   it('does not touch a running stream when the API is missing', async () => {
@@ -124,7 +124,7 @@ describe('startCamera – no camera API', () => {
     const running = new FakeMediaStream();
     v.srcObject = running;
     vi.stubGlobal('navigator', {});
-    await expect(startCamera(asVideo(v), 1280, 720)).rejects.toThrow();
+    await expect(startCamera(asVideo(v), 1280, 720, t)).rejects.toThrow();
     expect(v.srcObject).toBe(running);
     expect(running.tracks[0].stop).not.toHaveBeenCalled();
   });
@@ -132,7 +132,7 @@ describe('startCamera – no camera API', () => {
   it('uses the current UI language (English)', async () => {
     setLanguage('en');
     vi.stubGlobal('navigator', {});
-    await expect(startCamera(asVideo(fakeVideo()), 1280, 720)).rejects.toThrow(
+    await expect(startCamera(asVideo(fakeVideo()), 1280, 720, t)).rejects.toThrow(
       'This browser does not allow camera access here (localhost or https required).',
     );
   });
@@ -193,7 +193,7 @@ describe('listCameras', () => {
       { kind: 'videoinput', deviceId: 'c2', label: 'USB Webcam' },
       { kind: 'videoinput', deviceId: 'c3', label: '' },
     ]);
-    expect(await listCameras()).toEqual([
+    expect(await listCameras(t)).toEqual([
       { id: 'c1', label: 'Kamera 1' },
       { id: 'c2', label: 'USB Webcam' },
       { id: 'c3', label: 'Kamera 3' },
@@ -203,13 +203,13 @@ describe('listCameras', () => {
   it('English fallback label is "Camera <n>"', async () => {
     setLanguage('en');
     enumerateDevices.mockResolvedValueOnce([{ kind: 'videoinput', deviceId: 'c1', label: '' }]);
-    expect(await listCameras()).toEqual([{ id: 'c1', label: 'Camera 1' }]);
+    expect(await listCameras(t)).toEqual([{ id: 'c1', label: 'Camera 1' }]);
   });
 
   it('returns [] when enumerateDevices or mediaDevices is missing', async () => {
     vi.stubGlobal('navigator', { mediaDevices: {} });
-    expect(await listCameras()).toEqual([]);
+    expect(await listCameras(t)).toEqual([]);
     vi.stubGlobal('navigator', {});
-    expect(await listCameras()).toEqual([]);
+    expect(await listCameras(t)).toEqual([]);
   });
 });
