@@ -1,4 +1,3 @@
-import { CONFIG, type TrackingConfig } from '../config';
 import { distance, lerp, type Point } from '../core/math';
 import { GestureAnalyzer, type GestureConfig } from '../input/gestureAnalyzer';
 import { ArmGestureDetector, type ArmAction } from './armGesture';
@@ -60,6 +59,24 @@ interface Followed {
   trackId: number | undefined;
 }
 
+/** Read every frame, so changes (debug panel) take effect at once: pass the live object, not a copy. */
+export interface TrackingConfig {
+  /** Max distance (in image widths) over which a person stays assigned to a player. */
+  maxMatchDistance: number;
+  /** A pose with another MoveNet tracker id is only taken over this close (image widths). */
+  idChangeMaxDistance: number;
+  /** How fast a player's remembered position follows the person (0..1 per frame). */
+  anchorFollow: number;
+  /** How long an arm (or both) must be held up for a gesture. */
+  registerHoldSeconds: number;
+  /** During registration a player is removed when not seen for this long. */
+  dropAfterSeconds: number;
+  /** During registration someone raising an arm keeps their progress when not detected this long. */
+  candidateKeepSeconds: number;
+  /** Arm up/down changes shorter than this are ignored. */
+  armFlickerSeconds: number;
+}
+
 export interface TrackerOptions {
   tracking: TrackingConfig;
   maxPlayers: number;
@@ -91,7 +108,7 @@ export class PlayerTracker {
   private pending: Pending[] = [];
 
   constructor(
-    private readonly opts: TrackerOptions = { tracking: CONFIG.tracking, maxPlayers: CONFIG.maxPlayers, gestures: CONFIG },
+    private readonly opts: TrackerOptions,
   ) {}
 
   get isFull(): boolean {

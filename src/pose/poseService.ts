@@ -1,9 +1,15 @@
 import '@tensorflow/tfjs-backend-webgl';
 import * as tf from '@tensorflow/tfjs-core';
 import * as poseDetection from '@tensorflow-models/pose-detection';
-import { CONFIG } from '../config';
 import { bundledMoveNet } from './movenetModel';
 import { EMPTY_FRAME, toDetectedPose, type DetectedPose, type PoseFrame } from './poseTypes';
+
+export interface DetectionConfig {
+  /** Keypoints below this confidence are ignored (read every frame). */
+  minKeypointScore: number;
+  /** Input size for MoveNet MultiPose (multiple of 32); read when the model loads. */
+  multiPoseMaxDimension: number;
+}
 
 /**
  * Runs MoveNet MultiPose continuously in its own loop, independent of the
@@ -19,7 +25,10 @@ export class PoseService {
   private running = false;
   private frameId = 0;
 
-  constructor(private readonly video: HTMLVideoElement) {}
+  constructor(
+    private readonly video: HTMLVideoElement,
+    private readonly detection: DetectionConfig,
+  ) {}
 
   /** Loads the model (only once; later calls return immediately). */
   async init(): Promise<void> {
@@ -32,7 +41,7 @@ export class PoseService {
       modelUrl: bundledMoveNet(),
       enableTracking: true,
       trackerType: poseDetection.TrackerType.BoundingBox,
-      multiPoseMaxDimension: CONFIG.detection.multiPoseMaxDimension,
+      multiPoseMaxDimension: this.detection.multiPoseMaxDimension,
     });
   }
 
@@ -57,7 +66,7 @@ export class PoseService {
           // MoveNet ignores `flipHorizontal`, so mirroring happens in toDetectedPose.
           const raw = await this.detector.estimatePoses(v);
           const poses = raw
-            .map((p) => toDetectedPose(p, v.videoWidth, v.videoHeight, CONFIG.detection.minKeypointScore, true))
+            .map((p) => toDetectedPose(p, v.videoWidth, v.videoHeight, this.detection.minKeypointScore, true))
             .filter((p): p is DetectedPose => p !== null);
           this.latest = { id: ++this.frameId, time, width: v.videoWidth, height: v.videoHeight, poses };
           fpsCount++;

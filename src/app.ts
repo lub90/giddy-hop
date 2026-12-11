@@ -10,7 +10,7 @@ import { DebugPanel } from './debug/debugPanel';
 import { applyCourseOptions, DEFAULT_COURSE_OPTIONS, type CourseInfo, type CourseOptions } from './game/courseFormat';
 import { COURSES } from './game/courses';
 import { GameFlow, type Phase } from './game/gameFlow';
-import { allowReady, isTrackingLost, keyCommand, readInputs, TRACKER_MODE } from './game/controlRules';
+import { allowReady, isTrackingLost, keyCommand, readInputs, TRACKER_MODE, trackerOptions } from './game/controlRules';
 import { Lobby } from './game/lobby';
 import { Track } from './game/track';
 import { KeyboardInput } from './input/keyboardInput';
@@ -84,7 +84,7 @@ export class App {
   private course: CourseInfo = initialCourse();
   private options: CourseOptions = initialOptions();
   private readonly flow = new GameFlow(this.makeTrack(), CONFIG);
-  private readonly tracker = new PlayerTracker();
+  private readonly tracker = new PlayerTracker(trackerOptions());
   private readonly lobby = new Lobby(this.tracker);
   private readonly keyboard = new KeyboardInput();
   private readonly poses: PoseService;
@@ -121,7 +121,7 @@ export class App {
   private fps = 60;
 
   constructor(private readonly el: AppElements) {
-    this.poses = new PoseService(el.video);
+    this.poses = new PoseService(el.video, CONFIG.detection);
     this.renderer = new SplitRenderer(el.canvas, CONFIG.render);
     this.overview = new OverviewCamera(this.flow.currentTrack, CONFIG.render.viewDistance);
     this.cameraView = new CameraView(el.video);

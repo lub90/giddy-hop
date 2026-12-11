@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
+import { trackerOptions } from '../src/game/controlRules';
 import { GestureAnalyzer } from '../src/input/gestureAnalyzer';
 import { PlayerTracker } from '../src/pose/playerTracker';
 import { EMPTY_FRAME, KEYPOINT_NAMES, SKELETON_EDGES } from '../src/pose/poseTypes';
@@ -106,7 +107,7 @@ describe('live config: injected sections are read every frame (references, not c
   });
 });
 
-describe('live config: default constructors read the global CONFIG (like app.ts)', () => {
+describe('live config: built like app.ts, reading the global CONFIG', () => {
   let saved: typeof CONFIG;
   beforeEach(() => {
     saved = structuredClone(CONFIG);
@@ -118,29 +119,29 @@ describe('live config: default constructors read the global CONFIG (like app.ts)
     CONFIG.maxPlayers = saved.maxPlayers;
   });
 
-  it('new PlayerTracker(): CONFIG.tracking.registerHoldSeconds changed after construction', () => {
-    const tr = new PlayerTracker();
+  it('tracker: CONFIG.tracking.registerHoldSeconds changed after construction', () => {
+    const tr = new PlayerTracker(trackerOptions());
     CONFIG.tracking.registerHoldSeconds = 2;
     expectRegistersAfterTwoSeconds(tr);
   });
 
-  it('new PlayerTracker(): the default hold is 0.8 s', () => {
-    const tr = new PlayerTracker();
+  it('tracker: the default hold is 0.8 s', () => {
+    const tr = new PlayerTracker(trackerOptions());
     const { t } = feed(tr, 0.76, () => [ONE_ARM], 'register');
     expect(tr.slots).toHaveLength(0);
     feed(tr, 0.08, () => [ONE_ARM], 'register', t);
     expect(tr.slots).toHaveLength(1);
   });
 
-  it('new PlayerTracker(): maxPlayers is copied at construction (not live)', () => {
-    const tr = new PlayerTracker();
+  it('tracker: maxPlayers is copied at construction (not live)', () => {
+    const tr = new PlayerTracker(trackerOptions());
     CONFIG.maxPlayers = 1;
     for (let i = 0; i < 5; i++) tr.addKeyboardPlayer();
     expect(tr.slots).toHaveLength(4);
   });
 
-  it('new PlayerTracker(): slot analysers read CONFIG.steer live', () => {
-    const tr = new PlayerTracker();
+  it('tracker: slot analysers read CONFIG.steer live', () => {
+    const tr = new PlayerTracker(trackerOptions());
     const { t } = feed(tr, 1.2, () => [ONE_ARM], 'register');
     expect(tr.slots).toHaveLength(1);
     CONFIG.steer.fullLeanDegrees = 13;
@@ -148,15 +149,15 @@ describe('live config: default constructors read the global CONFIG (like app.ts)
     expect(tr.slots[0].gestures.steer).toBeCloseTo(0.45, 6);
   });
 
-  it('new GestureAnalyzer(): CONFIG.steer.fullLeanDegrees changed after construction', () => {
-    const g = new GestureAnalyzer();
+  it('analyser: CONFIG.steer.fullLeanDegrees changed after construction', () => {
+    const g = new GestureAnalyzer(CONFIG);
     CONFIG.steer.fullLeanDegrees = 13;
     g.update(tiltedPose(13), 0);
     expect(g.steer).toBeCloseTo(0.45, 6);
   });
 
-  it('new GestureAnalyzer(): default steer for 13° is 0.45 · 0.25 on the first frame', () => {
-    const g = new GestureAnalyzer();
+  it('analyser: default steer for 13° is 0.45 · 0.25 on the first frame', () => {
+    const g = new GestureAnalyzer(CONFIG);
     g.update(tiltedPose(13), 0);
     expect(g.steer).toBeCloseTo(0.1125, 6);
   });

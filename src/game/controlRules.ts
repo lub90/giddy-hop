@@ -1,7 +1,7 @@
 import { CONFIG } from '../config';
 import type { KeyboardInput } from '../input/keyboardInput';
 import { mergeInputs, NEUTRAL_INPUT, type PlayerInput } from '../input/playerInput';
-import type { PlayerSlot, TrackerMode } from '../pose/playerTracker';
+import type { PlayerSlot, TrackerMode, TrackerOptions } from '../pose/playerTracker';
 import type { Phase } from './gameFlow';
 
 /**
@@ -9,6 +9,11 @@ import type { Phase } from './gameFlow';
  * what the tracker does per phase, when getting ready is allowed, when the lost-tracking hint shows,
  * what each key does and how body and keyboard input are merged.
  */
+
+/** The tracker's options as the game uses them: the live CONFIG sections, so the debug panel works at once. */
+export function trackerOptions(config: typeof CONFIG = CONFIG): TrackerOptions {
+  return { tracking: config.tracking, maxPlayers: config.maxPlayers, gestures: config };
+}
 
 export const TRACKER_MODE: Record<Phase, TrackerMode> = {
   startup: 'register',

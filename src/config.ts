@@ -218,7 +218,3 @@ export const CONFIG = {
 };
 
 export type Config = typeof CONFIG;
-export type SteerConfig = Config['steer'];
-export type GallopConfig = Config['gallop'];
-export type JumpConfig = Config['jump'];
-export type TrackingConfig = Config['tracking'];

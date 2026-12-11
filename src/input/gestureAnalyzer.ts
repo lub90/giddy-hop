@@ -1,8 +1,47 @@
-import { CONFIG, type GallopConfig, type JumpConfig, type SteerConfig } from '../config';
 import { clamp, damp, lerp } from '../core/math';
 import { bodyMetrics, type DetectedPose } from '../pose/poseTypes';
 import type { PlayerInput } from './playerInput';
 
+/** Steering by the sideways tilt of the upper body. */
+export interface SteerConfig {
+  /** Tilt at which steering reaches full lock (degrees). */
+  fullLeanDegrees: number;
+  /** steer = (tilt / fullLean) ^ exponent. */
+  curveExponent: number;
+  /** Smoothing per pose frame (0 = sluggish, 1 = immediate). */
+  smoothing: number;
+}
+
+/** Speed from the bounce cadence. */
+export interface GallopConfig {
+  /** Up/down movement smaller than this (torso lengths) is noise. */
+  minAmplitude: number;
+  /** Also ignore wiggles smaller than this fraction of the player's recent bounce size. */
+  adaptiveHysteresis: number;
+  /** Number of recent half cycles whose median gives the cadence. */
+  halfCyclesAveraged: number;
+  /** Cadence (Hz) at which drive starts to rise. */
+  cadenceMin: number;
+  /** Cadence (Hz) for full drive. */
+  cadenceFull: number;
+  /** Smoothing of the vertical position. */
+  positionSmoothing: number;
+  /** How fast drive follows the cadence (per second). */
+  responsePerSecond: number;
+}
+
+/** Jumping: hips and shoulders rise above the standing height. */
+export interface JumpConfig {
+  /** Rise needed (torso lengths). */
+  minRise: number;
+  /** The standing height is the lowest position within this window (s). */
+  windowSeconds: number;
+  /** Consecutive pose frames above minRise needed. */
+  confirmFrames: number;
+  cooldownSeconds: number;
+}
+
+/** Read every frame, so changes (debug panel) take effect at once: pass the live objects, not copies. */
 export interface GestureConfig {
   steer: SteerConfig;
   gallop: GallopConfig;
@@ -74,7 +113,7 @@ export class GestureAnalyzer {
   private lastJumpAt = Number.NEGATIVE_INFINITY;
   private jumpPending = false;
 
-  constructor(private readonly cfg: GestureConfig = CONFIG) {}
+  constructor(private readonly cfg: GestureConfig) {}
 
   /** Call for every new pose frame; `pose` is null when the player was not detected. */
   update(pose: DetectedPose | null, t: number): void {
