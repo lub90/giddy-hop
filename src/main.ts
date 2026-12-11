@@ -1,9 +1,8 @@
 import './styles.css';
 import { App } from './app';
-import { CONFIG } from './config';
-import { loadOverrides, loadSetting } from './core/persist';
+import { loadSetting } from './core/persist';
 import { detectLanguage, LANGUAGE_SETTING_KEY, setLanguage } from './i18n';
-import { CONFIG_STORAGE_KEY, LEGACY_CONFIG_STORAGE_KEY } from './debug/debugPanel';
+import { loadConfigOverrides } from './debug/debugPanel';
 import { registerOfflineApp } from './ui/updateNotice';
 
 // UI language: ?lang=… in the URL, else the remembered choice, else the browser language, else English.
@@ -15,10 +14,8 @@ setLanguage(
   }),
 );
 
-// Apply values tuned in the debug panel before anything reads the config
-// (legacy key first, so newer values win).
-loadOverrides(LEGACY_CONFIG_STORAGE_KEY, CONFIG as unknown as Record<string, unknown>);
-loadOverrides(CONFIG_STORAGE_KEY, CONFIG as unknown as Record<string, unknown>);
+// Apply values tuned in the debug panel before anything reads the config.
+loadConfigOverrides();
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 

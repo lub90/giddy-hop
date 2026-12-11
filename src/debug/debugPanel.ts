@@ -1,12 +1,18 @@
 import GUI from 'lil-gui';
 import { CONFIG } from '../config';
-import { clearOverrides, saveOverrides } from '../core/persist';
+import { clearOverrides, loadOverrides, saveOverrides } from '../core/persist';
 import type { PlayerSlot } from '../pose/playerTracker';
 import type { CameraView } from '../ui/cameraView';
 
 export const CONFIG_STORAGE_KEY = 'giddyhop.config.v1';
 /** Key used before the project was renamed; still read so tuned values survive. */
 export const LEGACY_CONFIG_STORAGE_KEY = 'giddyup.config.v1';
+
+/** Applies values tuned in the debug panel (legacy key first, so newer values win). */
+export function loadConfigOverrides(config: typeof CONFIG = CONFIG): void {
+  loadOverrides(LEGACY_CONFIG_STORAGE_KEY, config as unknown as Record<string, unknown>);
+  loadOverrides(CONFIG_STORAGE_KEY, config as unknown as Record<string, unknown>);
+}
 
 export interface DebugStats {
   renderFps: number;
@@ -18,7 +24,7 @@ export interface DebugStats {
 type Range = [min: number, max: number, step?: number];
 
 /** Tunable parameters shown in the panel, grouped like CONFIG. */
-const TUNABLES: Record<string, Record<string, Range>> = {
+export const TUNABLES: Record<string, Record<string, Range>> = {
   steer: { fullLeanDegrees: [5, 45, 0.5], curveExponent: [1, 3, 0.1], smoothing: [0.05, 1, 0.05] },
   gallop: {
     minAmplitude: [0.005, 0.15, 0.005],
