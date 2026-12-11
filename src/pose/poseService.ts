@@ -1,7 +1,6 @@
 import '@tensorflow/tfjs-backend-webgl';
 import * as tf from '@tensorflow/tfjs-core';
 import * as poseDetection from '@tensorflow-models/pose-detection';
-import { bundledMoveNet } from './movenetModel';
 import { EMPTY_FRAME, toDetectedPose, type DetectedPose, type PoseFrame } from './poseTypes';
 
 export interface DetectionConfig {
@@ -28,6 +27,8 @@ export class PoseService {
   constructor(
     private readonly video: HTMLVideoElement,
     private readonly detection: DetectionConfig,
+    /** Where the model comes from (see moveNetLoader). */
+    private readonly model: tf.io.IOHandler,
   ) {}
 
   /** Loads the model (only once; later calls return immediately). */
@@ -38,7 +39,7 @@ export class PoseService {
     this.detector = await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet, {
       modelType: poseDetection.movenet.modelType.MULTIPOSE_LIGHTNING,
       // Shipped with the game – no download from tfhub.dev.
-      modelUrl: bundledMoveNet(),
+      modelUrl: this.model,
       enableTracking: true,
       trackerType: poseDetection.TrackerType.BoundingBox,
       multiPoseMaxDimension: this.detection.multiPoseMaxDimension,

@@ -16,7 +16,9 @@ import { Track } from './game/track';
 import { KeyboardInput } from './input/keyboardInput';
 import { activeCameraId, chooseCamera, listCameras, startCamera, type CameraInfo } from './pose/camera';
 import { PlayerTracker } from './pose/playerTracker';
+import { moveNetLoader } from './pose/movenetModel';
 import { PoseService } from './pose/poseService';
+import { MOVENET_FILES } from './moveNetFiles';
 import { OverviewCamera } from './render/cameras';
 import { splitLayout } from './render/layout';
 import { buildStaticObstacles } from './render/obstacleViews';
@@ -121,7 +123,7 @@ export class App {
   private fps = 60;
 
   constructor(private readonly el: AppElements) {
-    this.poses = new PoseService(el.video, CONFIG.detection);
+    this.poses = new PoseService(el.video, CONFIG.detection, moveNetLoader(MOVENET_FILES));
     this.renderer = new SplitRenderer(el.canvas, CONFIG.render);
     this.overview = new OverviewCamera(this.flow.currentTrack, CONFIG.render.viewDistance);
     this.cameraView = new CameraView(el.video);

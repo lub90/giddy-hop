@@ -1,28 +1,23 @@
 import * as tf from '@tensorflow/tfjs-core';
-import modelJsonUrl from '../assets/models/movenet-multipose-lightning/model.json?url';
-import shard1 from '../assets/models/movenet-multipose-lightning/group1-shard1of3.bin?url';
-import shard2 from '../assets/models/movenet-multipose-lightning/group1-shard2of3.bin?url';
-import shard3 from '../assets/models/movenet-multipose-lightning/group1-shard3of3.bin?url';
 
 /**
- * MoveNet MultiPose Lightning, shipped with the game (Apache 2.0, see
- * src/assets/models/movenet-multipose-lightning/README.md) instead of being
- * downloaded from tfhub.dev: the game never contacts an external server.
- *
- * Vite bundles the files: as hashed files next to the page in the normal
- * build, inlined as data URLs in the single-file build.
+ * Where the MoveNet MultiPose Lightning files are. The game ships them itself (Apache 2.0, see
+ * src/assets/models/movenet-multipose-lightning/README.md) instead of loading them from tfhub.dev, so it never
+ * contacts an external server; it passes the URLs its bundler made (e.g. Vite `?url` imports: hashed files in
+ * the normal build, data URLs in the single-file build).
  */
-const SHARDS: Record<string, string> = {
-  'group1-shard1of3.bin': shard1,
-  'group1-shard2of3.bin': shard2,
-  'group1-shard3of3.bin': shard3,
-};
+export interface MoveNetFiles {
+  /** URL of model.json. */
+  model: string;
+  /** URL per weight file name as listed in model.json (group1-shard1of3.bin …). */
+  weights: Record<string, string>;
+}
 
 /** Model loader for pose-detection's `modelUrl` option. */
-export function bundledMoveNet(): tf.io.IOHandler {
-  return tf.io.http(modelJsonUrl, {
+export function moveNetLoader(files: MoveNetFiles): tf.io.IOHandler {
+  return tf.io.http(files.model, {
     weightUrlConverter: async (name: string) => {
-      const url = SHARDS[name];
+      const url = files.weights[name];
       if (!url) throw new Error(`Unknown MoveNet weight file: ${name}`);
       return url;
     },
