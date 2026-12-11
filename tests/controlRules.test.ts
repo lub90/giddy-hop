@@ -1,9 +1,9 @@
+import { KeyboardInput } from 'body-controls/keys';
+import { NEUTRAL_INPUT, type PlayerInput } from 'body-controls/locomotion';
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
 import { allowReady, isTrackingLost, keyCommand, readInputs, TRACKER_MODE, type KeyCommand, type RiderSlot } from '../src/game/controlRules';
 import type { Phase } from '../src/game/gameFlow';
-import { KeyboardInput } from '../src/input/keyboardInput';
-import { NEUTRAL_INPUT, type PlayerInput } from '../src/input/playerInput';
 
 const PHASES: Phase[] = ['startup', 'register', 'loading', 'countdown', 'race', 'results'];
 

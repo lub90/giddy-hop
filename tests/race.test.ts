@@ -1,8 +1,8 @@
+import type { PlayerInput } from 'body-controls/locomotion';
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
 import { Race } from '../src/game/race';
 import { JUMP_TYPES, Track, type CourseDef, type ObstacleDef } from '../src/game/track';
-import type { PlayerInput } from '../src/input/playerInput';
 
 const DT = 1 / 60;
 const cfg = () => structuredClone(CONFIG);

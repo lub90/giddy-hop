@@ -1,8 +1,8 @@
+import { splitLayout } from 'body-controls/ui';
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
 import { GameFlow } from '../src/game/gameFlow';
 import { Track } from '../src/game/track';
-import { splitLayout } from '../src/render/layout';
 
 const shortTrack = new Track({ halfWidth: 3.5, shoulder: 1.5, segments: [{ kind: 'straight', length: 20 }] });
 const full = [{ drive: 1, steer: 0, jump: false }];

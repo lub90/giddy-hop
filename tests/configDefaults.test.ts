@@ -1,11 +1,17 @@
+import {
+  DEFAULT_CAMERA,
+  DEFAULT_DETECTION,
+  DEFAULT_GALLOP,
+  DEFAULT_JUMP,
+  DEFAULT_STEER,
+  DEFAULT_TRACKING,
+} from 'body-controls/config';
+import { GestureAnalyzer } from 'body-controls/locomotion';
+import { PlayerTracker } from 'body-controls/players';
+import { feed, makePose, type PersonSpec } from 'body-controls/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
 import { trackerOptions } from '../src/game/controlRules';
-import { GestureAnalyzer } from '../src/input/gestureAnalyzer';
-import { PlayerTracker } from '../src/pose/playerTracker';
-import { EMPTY_FRAME, KEYPOINT_NAMES, SKELETON_EDGES } from '../src/pose/poseTypes';
-import { makePose, type PersonSpec } from './helpers/poseFactory';
-import { feed } from './helpers/tracker';
 
 // Characterization tests: they pin the current defaults and the "live config"
 // behaviour (the debug panel mutates CONFIG sections, which the tracker and the
@@ -55,23 +61,15 @@ describe('CONFIG defaults (body-control sections)', () => {
     expect(CONFIG.maxPlayers).toBe(4);
   });
 
-  it('exported pose constants', () => {
-    expect(KEYPOINT_NAMES).toEqual([
-      'nose', 'left_eye', 'right_eye', 'left_ear', 'right_ear',
-      'left_shoulder', 'right_shoulder', 'left_elbow', 'right_elbow',
-      'left_wrist', 'right_wrist', 'left_hip', 'right_hip',
-      'left_knee', 'right_knee', 'left_ankle', 'right_ankle',
-    ]);
-    expect(SKELETON_EDGES).toEqual([
-      ['left_shoulder', 'right_shoulder'], ['left_hip', 'right_hip'],
-      ['left_shoulder', 'left_hip'], ['right_shoulder', 'right_hip'],
-      ['left_shoulder', 'left_elbow'], ['left_elbow', 'left_wrist'],
-      ['right_shoulder', 'right_elbow'], ['right_elbow', 'right_wrist'],
-      ['left_hip', 'left_knee'], ['left_knee', 'left_ankle'],
-      ['right_hip', 'right_knee'], ['right_knee', 'right_ankle'],
-      ['nose', 'left_eye'], ['nose', 'right_eye'],
-    ]);
-    expect(EMPTY_FRAME).toEqual({ id: 0, time: 0, width: 1, height: 1, poses: [] });
+  it('equal the body-controls defaults (the game adds its own tracking rules)', () => {
+    const { readyLockSeconds, lostHintSeconds, ...tracking } = CONFIG.tracking;
+    expect({ readyLockSeconds, lostHintSeconds }).toEqual({ readyLockSeconds: 2, lostHintSeconds: 0.7 });
+    expect(tracking).toEqual(DEFAULT_TRACKING);
+    expect(CONFIG.detection).toEqual(DEFAULT_DETECTION);
+    expect(CONFIG.steer).toEqual(DEFAULT_STEER);
+    expect(CONFIG.gallop).toEqual(DEFAULT_GALLOP);
+    expect(CONFIG.jump).toEqual(DEFAULT_JUMP);
+    expect(CONFIG.camera).toEqual(DEFAULT_CAMERA);
   });
 });
 

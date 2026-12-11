@@ -3,14 +3,14 @@
  * registration overlay, loading screen) with a hand-made fake root element
  * (no DOM library). Assertions work on the produced HTML strings.
  */
+import type { PlayerSlot, PlayerTracker } from 'body-controls/players';
+import type { DetectedPose } from 'body-controls/pose';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { Screens, slotStatus } from '../src/ui/screens';
 import { parseCourse, type CourseInfo } from '../src/game/courseFormat';
 import { horseIconSvg, type HorseCoat } from '../src/ui/horseIcon';
 import { setLanguage, t } from '../src/i18n';
-import type { PlayerSlot, PlayerTracker } from '../src/pose/playerTracker';
-import type { DetectedPose } from '../src/pose/poseTypes';
 
 /** Element stub: records innerHTML writes and appended children. */
 function stubEl() {
