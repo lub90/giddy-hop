@@ -65,7 +65,7 @@ describe('PlayerTracker – registration by raising an arm', () => {
   });
 
   it('does not register new players while loading or during the race', () => {
-    for (const mode of ['loading', 'race'] as const) {
+    for (const mode of ['loading', 'play'] as const) {
       const tr = newTracker();
       feed(tr, 1.5, () => [{ x: 640, arm: 'right', trackId: 1 }], mode);
       expect(tr.slots, mode).toHaveLength(0);
@@ -103,8 +103,8 @@ describe('PlayerTracker – arm gestures of registered players', () => {
   it('reports no gestures during the race', () => {
     const tr = newTracker();
     let { t } = feed(tr, 1.2, () => [{ x: 640, arm: 'right', trackId: 1 }], 'register');
-    ({ t } = feed(tr, 0.3, () => [{ x: 640, trackId: 1 }], 'race', t));
-    expect(feed(tr, 2, () => [{ x: 640, arm: 'both', trackId: 1 }], 'race', t).events).toHaveLength(0);
+    ({ t } = feed(tr, 0.3, () => [{ x: 640, trackId: 1 }], 'play', t));
+    expect(feed(tr, 2, () => [{ x: 640, arm: 'both', trackId: 1 }], 'play', t).events).toHaveLength(0);
   });
 });
 
@@ -120,7 +120,7 @@ describe('PlayerTracker – stable identity during the race', () => {
   it('keeps each child on their horse when one child is briefly not detected', () => {
     // This was the bug in the first prototype: index = n-th person from the left.
     const { tr, t, uids } = registered([300, 640, 980]);
-    feed(tr, 0.5, () => [{ x: 640, trackId: 2 }, { x: 980, trackId: 3 }], 'race', t);
+    feed(tr, 0.5, () => [{ x: 640, trackId: 2 }, { x: 980, trackId: 3 }], 'play', t);
     expect(tr.slots.map((s) => s.uid)).toEqual(uids);
     expect(tr.slots[0].pose).toBeNull();
     expect(Math.round(tr.slots[1].pose!.center.x * 1280)).toBe(640);
@@ -129,28 +129,28 @@ describe('PlayerTracker – stable identity during the race', () => {
 
   it('ignores a bystander walking into the picture', () => {
     const { tr, t } = registered([300, 980]);
-    feed(tr, 1, () => [{ x: 300, trackId: 1 }, { x: 640, arm: 'right', trackId: 9 }, { x: 980, trackId: 2 }], 'race', t);
+    feed(tr, 1, () => [{ x: 300, trackId: 1 }, { x: 640, arm: 'right', trackId: 9 }, { x: 980, trackId: 2 }], 'play', t);
     expect(tr.slots).toHaveLength(2);
     expect(tr.slots.every((s) => Math.abs(s.pose!.center.x * 1280 - 640) > 100)).toBe(true);
   });
 
   it('recovers by position when MoveNet assigns new tracker ids', () => {
     const { tr, t } = registered([300, 980]);
-    feed(tr, 0.5, () => [{ x: 985, trackId: 50 }, { x: 305, trackId: 51 }], 'race', t);
+    feed(tr, 0.5, () => [{ x: 985, trackId: 50 }, { x: 305, trackId: 51 }], 'play', t);
     expect(Math.round(tr.slots[0].pose!.center.x * 1280)).toBe(305);
     expect(Math.round(tr.slots[1].pose!.center.x * 1280)).toBe(985);
   });
 
   it('follows a child who slowly drifts sideways', () => {
     const { tr, t } = registered([300, 980]);
-    feed(tr, 4, (dt) => [{ x: 300 + (dt - t) * 60, trackId: 1 }, { x: 980, trackId: 2 }], 'race', t);
+    feed(tr, 4, (dt) => [{ x: 300 + (dt - t) * 60, trackId: 1 }, { x: 980, trackId: 2 }], 'play', t);
     expect(tr.slots[0].pose).not.toBeNull();
     expect(tr.slots[0].anchor!.x * 1280).toBeGreaterThan(500);
   });
 
   it('feeds each player’s own movements into their gesture analyzer', () => {
     const { tr, t } = registered([300, 980]);
-    feed(tr, 1, () => [{ x: 300, lean: 50, trackId: 1 }, { x: 980, lean: -50, trackId: 2 }], 'race', t);
+    feed(tr, 1, () => [{ x: 300, lean: 50, trackId: 1 }, { x: 980, lean: -50, trackId: 2 }], 'play', t);
     expect(tr.slots[0].gestures.steer).toBeGreaterThan(0.5);
     expect(tr.slots[1].gestures.steer).toBeLessThan(-0.5);
   });

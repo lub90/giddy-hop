@@ -1,5 +1,4 @@
 import { distance, lerp, type Point } from '../core/math';
-import { GestureAnalyzer, type GestureConfig } from '../input/gestureAnalyzer';
 import { ArmGestureDetector, type ArmAction } from './armGesture';
 import { raisedArmCount, type DetectedPose, type PoseFrame } from './poseTypes';
 
@@ -9,15 +8,21 @@ export type SlotKind = 'pose' | 'keyboard';
  * What the tracker does with a frame:
  *   register – new people can register, arm gestures of players are reported, vanished players are dropped
  *   loading  – only arm gestures of registered players are reported
- *   race     – identities are kept, nothing else
+ *   play     – identities are kept, nothing else
  */
-export type TrackerMode = 'register' | 'loading' | 'race';
+export type TrackerMode = 'register' | 'loading' | 'play';
+
+/** Follows one player's body over time (e.g. lean, bounce, jump); the game decides what it reads from it. */
+export interface PoseAnalyzer {
+  /** Called for every pose frame; `pose` is null when the player was not detected. */
+  update(pose: DetectedPose | null, t: number): void;
+}
 
 /** A registered player. */
-export interface PlayerSlot {
+export interface PlayerSlot<A extends PoseAnalyzer = PoseAnalyzer> {
   /** Running id (unique for the lifetime of the tracker). */
   readonly uid: number;
-  /** Player number 0..maxPlayers-1, given in registration order; decides horse name and color. */
+  /** Player number 0..maxPlayers-1, given in registration order (the game derives name and color from it). */
   readonly number: number;
   readonly kind: SlotKind;
   /** Remembered position (normalized 0..1); slowly follows the person. */
@@ -28,7 +33,8 @@ export interface PlayerSlot {
   lastSeen: number;
   /** Confirmed "ready" in the lobby. */
   ready: boolean;
-  readonly gestures: GestureAnalyzer;
+  /** The game's analyser for this player (made by TrackerOptions.analyzer, one per slot). */
+  readonly gestures: A;
   readonly arms: ArmGestureDetector;
 }
 
@@ -40,8 +46,8 @@ export interface Candidate {
 }
 
 /** An arm gesture completed by a registered player. */
-export interface SlotEvent {
-  slot: PlayerSlot;
+export interface SlotEvent<A extends PoseAnalyzer = PoseAnalyzer> {
+  slot: PlayerSlot<A>;
   action: ArmAction;
 }
 
@@ -77,10 +83,11 @@ export interface TrackingConfig {
   armFlickerSeconds: number;
 }
 
-export interface TrackerOptions {
+export interface TrackerOptions<A extends PoseAnalyzer = PoseAnalyzer> {
   tracking: TrackingConfig;
   maxPlayers: number;
-  gestures: GestureConfig;
+  /** Makes a fresh analyser for each new player. */
+  analyzer: () => A;
 }
 
 /**
@@ -97,9 +104,9 @@ export interface TrackerOptions {
  * - Arm gestures of registered players are reported as events; what they mean
  *   (ready, unregister, cancel) is decided by the Lobby.
  */
-export class PlayerTracker {
+export class PlayerTracker<A extends PoseAnalyzer = PoseAnalyzer> {
   /** Registered players, sorted by player number. */
-  slots: PlayerSlot[] = [];
+  slots: PlayerSlot<A>[] = [];
   candidates: Candidate[] = [];
   /** Number of players dropped in the last update (walked away during registration). */
   lastDropped = 0;
@@ -108,7 +115,7 @@ export class PlayerTracker {
   private pending: Pending[] = [];
 
   constructor(
-    private readonly opts: TrackerOptions,
+    private readonly opts: TrackerOptions<A>,
   ) {}
 
   get isFull(): boolean {
@@ -116,7 +123,7 @@ export class PlayerTracker {
   }
 
   /** Processes one pose frame and returns completed arm gestures of registered players. */
-  update(frame: PoseFrame, mode: TrackerMode): SlotEvent[] {
+  update(frame: PoseFrame, mode: TrackerMode): SlotEvent<A>[] {
     const t = frame.time;
     const { registerHoldSeconds: hold, armFlickerSeconds: flicker } = this.opts.tracking;
     const unmatched = this.match(frame.poses, t);
@@ -127,12 +134,12 @@ export class PlayerTracker {
     }
 
     this.candidates = [];
-    if (mode === 'race') {
+    if (mode === 'play') {
       this.pending = [];
       return [];
     }
 
-    const events: SlotEvent[] = [];
+    const events: SlotEvent<A>[] = [];
     for (const slot of this.slots) {
       if (!slot.pose) continue;
       const action = slot.arms.update(raisedArmCount(slot.pose), t, hold, flicker);
@@ -154,21 +161,21 @@ export class PlayerTracker {
   }
 
   /** Adds a keyboard-only player (for testing without a camera). */
-  addKeyboardPlayer(): PlayerSlot | null {
+  addKeyboardPlayer(): PlayerSlot<A> | null {
     if (this.isFull) return null;
     return this.addSlot('keyboard', null, undefined, Number.POSITIVE_INFINITY);
   }
 
   /**
    * Every player has to lower the arms once before the next gesture counts.
-   * During the race gestures are not evaluated, so an arm that is up when the
+   * While playing gestures are not evaluated, so an arm that is up when the
    * game returns to the start screen must not count as a new raise.
    */
   blockGestures(): void {
     for (const slot of this.slots) slot.arms.block();
   }
 
-  unregister(slot: PlayerSlot): void {
+  unregister(slot: PlayerSlot<A>): void {
     this.slots = this.slots.filter((s) => s !== slot);
     // The child is still there with the arms up: keep following it as someone who
     // may register again – but only after lowering the arms (like after any gesture).
@@ -231,11 +238,11 @@ export class PlayerTracker {
     return poses.filter((p) => !used.has(p));
   }
 
-  private addSlot(kind: SlotKind, anchor: Point | null, trackId: number | undefined, lastSeen: number): PlayerSlot {
+  private addSlot(kind: SlotKind, anchor: Point | null, trackId: number | undefined, lastSeen: number): PlayerSlot<A> {
     const taken = new Set(this.slots.map((s) => s.number));
     let number = 0;
     while (taken.has(number)) number++;
-    const slot: PlayerSlot = {
+    const slot: PlayerSlot<A> = {
       uid: this.nextUid++,
       number,
       kind,
@@ -244,7 +251,7 @@ export class PlayerTracker {
       pose: null,
       lastSeen,
       ready: false,
-      gestures: new GestureAnalyzer(this.opts.gestures),
+      gestures: this.opts.analyzer(),
       // The registering arm is still up: it must come down before the next gesture counts.
       arms: new ArmGestureDetector(true),
     };

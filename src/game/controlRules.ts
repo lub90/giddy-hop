@@ -1,4 +1,5 @@
 import { CONFIG } from '../config';
+import { GestureAnalyzer } from '../input/gestureAnalyzer';
 import type { KeyboardInput } from '../input/keyboardInput';
 import { mergeInputs, NEUTRAL_INPUT, type PlayerInput } from '../input/playerInput';
 import type { PlayerSlot, TrackerMode, TrackerOptions } from '../pose/playerTracker';
@@ -10,18 +11,21 @@ import type { Phase } from './gameFlow';
  * what each key does and how body and keyboard input are merged.
  */
 
+/** A player whose body steers a horse: lean, bounce cadence and jumps. */
+export type RiderSlot = PlayerSlot<GestureAnalyzer>;
+
 /** The tracker's options as the game uses them: the live CONFIG sections, so the debug panel works at once. */
-export function trackerOptions(config: typeof CONFIG = CONFIG): TrackerOptions {
-  return { tracking: config.tracking, maxPlayers: config.maxPlayers, gestures: config };
+export function trackerOptions(config: typeof CONFIG = CONFIG): TrackerOptions<GestureAnalyzer> {
+  return { tracking: config.tracking, maxPlayers: config.maxPlayers, analyzer: () => new GestureAnalyzer(config) };
 }
 
 export const TRACKER_MODE: Record<Phase, TrackerMode> = {
   startup: 'register',
   register: 'register',
   loading: 'loading',
-  countdown: 'race',
-  race: 'race',
-  results: 'race',
+  countdown: 'play',
+  race: 'play',
+  results: 'play',
 };
 
 /** Right after the start screen opens (e.g. back from a race) raised arms must not count as "ready" yet. */
@@ -30,7 +34,7 @@ export function allowReady(phase: Phase, phaseTime: number, lockSeconds: number)
 }
 
 /** A camera player who has not been seen for a moment gets the "can't see you" hint. */
-export function isTrackingLost(slot: PlayerSlot | undefined, t: number, hintSeconds: number): boolean {
+export function isTrackingLost(slot: RiderSlot | undefined, t: number, hintSeconds: number): boolean {
   return !!slot && slot.kind === 'pose' && t - slot.gestures.lastSeen > hintSeconds;
 }
 
@@ -83,6 +87,6 @@ export function keyCommand(e: KeyPress, phase: Phase, dialogOpen: boolean): KeyC
 }
 
 /** Input per player in race order; the keyboard is read by player number, so a player keeps their keys. */
-export function readInputs(slots: readonly PlayerSlot[], keyboard: KeyboardInput): PlayerInput[] {
+export function readInputs(slots: readonly RiderSlot[], keyboard: KeyboardInput): PlayerInput[] {
   return slots.map((slot) => mergeInputs(slot.kind === 'pose' ? slot.gestures.read() : NEUTRAL_INPUT, keyboard.read(slot.number)));
 }

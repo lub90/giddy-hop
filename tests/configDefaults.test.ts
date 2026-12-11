@@ -92,7 +92,7 @@ function expectRegistersAfterTwoSeconds(tr: PlayerTracker) {
 describe('live config: injected sections are read every frame (references, not copies)', () => {
   it('PlayerTracker: registerHoldSeconds changed after construction', () => {
     const c = structuredClone(CONFIG);
-    const tr = new PlayerTracker({ tracking: c.tracking, maxPlayers: c.maxPlayers, gestures: c });
+    const tr = new PlayerTracker({ tracking: c.tracking, maxPlayers: c.maxPlayers, analyzer: () => new GestureAnalyzer(c) });
     c.tracking.registerHoldSeconds = 2;
     expectRegistersAfterTwoSeconds(tr);
   });
@@ -145,7 +145,7 @@ describe('live config: built like app.ts, reading the global CONFIG', () => {
     const { t } = feed(tr, 1.2, () => [ONE_ARM], 'register');
     expect(tr.slots).toHaveLength(1);
     CONFIG.steer.fullLeanDegrees = 13;
-    tr.update({ id: 9999, time: t, width: 1280, height: 720, poses: [tiltedPose(13)] }, 'race');
+    tr.update({ id: 9999, time: t, width: 1280, height: 720, poses: [tiltedPose(13)] }, 'play');
     expect(tr.slots[0].gestures.steer).toBeCloseTo(0.45, 6);
   });
 

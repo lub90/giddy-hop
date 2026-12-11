@@ -180,7 +180,7 @@ describe('Lobby – back on the start screen after a race (e.g. Q)', () => {
     // The race: gestures are not evaluated. The children raise an arm just when Q is pressed.
     const raised = [A, B].map((p) => ({ ...p, arm: armsDuringRace }));
     let t = 30;
-    t = simulate(2, (time) => s.tracker.update(makeFrame(time, raised.map(makePose)), 'race'), t);
+    t = simulate(2, (time) => s.tracker.update(makeFrame(time, raised.map(makePose)), 'play'), t);
     // Q: like the app on entering the registration.
     s.lobby.resetReady();
     s.tracker.blockGestures();

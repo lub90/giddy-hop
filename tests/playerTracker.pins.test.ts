@@ -15,7 +15,7 @@ function registerOne(tr: PlayerTracker, spec: PersonSpec) {
 }
 
 /** One race frame with the given people. */
-const raceFrame = (tr: PlayerTracker, t: number, people: PersonSpec[]) => tr.update(makeFrame(t, people.map(makePose)), 'race');
+const raceFrame = (tr: PlayerTracker, t: number, people: PersonSpec[]) => tr.update(makeFrame(t, people.map(makePose)), 'play');
 
 describe('PlayerTracker pins – dropping players (dropAfterSeconds 3)', () => {
   it('2.9 s unseen keeps the player, 3.1 s drops it and reports lastDropped', () => {
@@ -126,7 +126,7 @@ describe('PlayerTracker pins – candidates (candidateKeepSeconds 0.6)', () => {
   it('race mode clears pending progress', () => {
     const tr = newTracker();
     let { t } = feed(tr, 0.6, () => [ARM], 'register');
-    tr.update(makeFrame(t, [makePose(ARM)]), 'race');
+    tr.update(makeFrame(t, [makePose(ARM)]), 'play');
     expect(tr.candidates).toEqual([]);
     tr.update(makeFrame(t + 0.04, [makePose(ARM)]), 'register');
     expect(tr.candidates[0].progress).toBe(0);
@@ -224,15 +224,15 @@ describe('PlayerTracker pins – gestures and modes', () => {
     }
   });
 
-  it("'race' updates the analysers of every pose slot, also without a pose (steer decays)", () => {
+  it("'play' updates the analysers of every pose slot, also without a pose (steer decays)", () => {
     const tr = newTracker();
     let { t } = feed(tr, 1.2, () => [300, 980].map((x, i) => ({ x, arm: 'right' as const, trackId: i + 1 })), 'register');
     expect(tr.slots).toHaveLength(2);
     const lean = Math.tan((20 * Math.PI) / 180) * 120;
-    ({ t } = feed(tr, 0.5, () => [{ x: 300, lean, trackId: 1 }, { x: 980, trackId: 2 }], 'race', t));
+    ({ t } = feed(tr, 0.5, () => [{ x: 300, lean, trackId: 1 }, { x: 980, trackId: 2 }], 'play', t));
     const before = tr.slots[0].gestures.steer;
     expect(before).toBeGreaterThan(0.3);
-    feed(tr, 0.25, () => [{ x: 980, trackId: 2 }], 'race', t);
+    feed(tr, 0.25, () => [{ x: 980, trackId: 2 }], 'play', t);
     expect(tr.slots[0].pose).toBeNull();
     expect(tr.slots[0].gestures.tracked).toBe(false);
     // 6 frames of 0.04 s: steer · e^(−4 · 0.24).
@@ -243,7 +243,7 @@ describe('PlayerTracker pins – gestures and modes', () => {
   it("keyboard slots' analysers are never updated", () => {
     const tr = newTracker();
     tr.addKeyboardPlayer();
-    feed(tr, 0.5, () => [], 'race');
+    feed(tr, 0.5, () => [], 'play');
     expect(tr.slots[0].gestures.lastSeen).toBe(Number.NEGATIVE_INFINITY);
   });
 
@@ -251,7 +251,7 @@ describe('PlayerTracker pins – gestures and modes', () => {
     const tr = newTracker();
     const lean = Math.tan((20 * Math.PI) / 180) * 120;
     let { t } = feed(tr, 1.2, () => [{ x: 300, arm: 'right', trackId: 1 }], 'register');
-    ({ t } = feed(tr, 0.5, () => [{ x: 300, lean, trackId: 1 }], 'race', t));
+    ({ t } = feed(tr, 0.5, () => [{ x: 300, lean, trackId: 1 }], 'play', t));
     expect(tr.slots[0].gestures.steer).toBeGreaterThan(0.3);
     feed(tr, 1.2, () => [{ x: 300, trackId: 1 }, { x: 980, arm: 'right', trackId: 2 }], 'register', t);
     expect(tr.slots).toHaveLength(2);

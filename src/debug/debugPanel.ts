@@ -1,6 +1,7 @@
 import GUI from 'lil-gui';
 import { CONFIG } from '../config';
 import { clearOverrides, loadOverrides, saveOverrides } from '../core/persist';
+import type { GestureAnalyzer } from '../input/gestureAnalyzer';
 import type { PlayerSlot } from '../pose/playerTracker';
 import type { CameraView } from '../ui/cameraView';
 
@@ -18,7 +19,7 @@ export interface DebugStats {
   renderFps: number;
   poseFps: number;
   people: number;
-  slots: readonly PlayerSlot[];
+  slots: readonly PlayerSlot<GestureAnalyzer>[];
 }
 
 type Range = [min: number, max: number, step?: number];

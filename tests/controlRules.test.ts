@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../src/config';
-import { allowReady, isTrackingLost, keyCommand, readInputs, TRACKER_MODE, type KeyCommand } from '../src/game/controlRules';
+import { allowReady, isTrackingLost, keyCommand, readInputs, TRACKER_MODE, type KeyCommand, type RiderSlot } from '../src/game/controlRules';
 import type { Phase } from '../src/game/gameFlow';
 import { KeyboardInput } from '../src/input/keyboardInput';
 import { NEUTRAL_INPUT, type PlayerInput } from '../src/input/playerInput';
-import type { PlayerSlot } from '../src/pose/playerTracker';
 
 const PHASES: Phase[] = ['startup', 'register', 'loading', 'countdown', 'race', 'results'];
 
@@ -12,7 +11,7 @@ describe('tracker mode per phase', () => {
   it('registers on the start screen, watches the loading, and only follows players in the race', () => {
     expect(TRACKER_MODE).toEqual({
       startup: 'register', register: 'register', loading: 'loading',
-      countdown: 'race', race: 'race', results: 'race',
+      countdown: 'play', race: 'play', results: 'play',
     });
   });
 });
@@ -30,7 +29,7 @@ describe('ready lock', () => {
 });
 
 describe('lost-tracking hint', () => {
-  const slot = (kind: 'pose' | 'keyboard', lastSeen: number) => ({ kind, gestures: { lastSeen } }) as unknown as PlayerSlot;
+  const slot = (kind: 'pose' | 'keyboard', lastSeen: number) => ({ kind, gestures: { lastSeen } }) as unknown as RiderSlot;
 
   it('shows for a camera player unseen for more than 0.7 s', () => {
     expect(CONFIG.tracking.lostHintSeconds).toBe(0.7);
@@ -99,8 +98,8 @@ describe('key commands', () => {
 
 describe('inputs per player', () => {
   const read = (input: PlayerInput) => ({ read: () => input });
-  const poseSlot = (number: number, input: PlayerInput) => ({ kind: 'pose', number, gestures: read(input) }) as unknown as PlayerSlot;
-  const keySlot = (number: number) => ({ kind: 'keyboard', number, gestures: read({ ...NEUTRAL_INPUT, drive: 1 }) }) as unknown as PlayerSlot;
+  const poseSlot = (number: number, input: PlayerInput) => ({ kind: 'pose', number, gestures: read(input) }) as unknown as RiderSlot;
+  const keySlot = (number: number) => ({ kind: 'keyboard', number, gestures: read({ ...NEUTRAL_INPUT, drive: 1 }) }) as unknown as RiderSlot;
 
   it('reads the keyboard by player number, so player 2 keeps I/J/L/K after player 1 left', () => {
     const keyboard = new KeyboardInput();

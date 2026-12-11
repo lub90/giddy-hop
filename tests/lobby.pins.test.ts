@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { Lobby } from '../src/game/lobby';
-import type { PlayerSlot } from '../src/pose/playerTracker';
 import { makeFrame } from './helpers/poseFactory';
 import { newTracker } from './helpers/tracker';
 
@@ -11,7 +10,7 @@ function setup(n: number) {
   const tracker = newTracker();
   for (let i = 0; i < n; i++) tracker.addKeyboardPlayer();
   const lobby = new Lobby(tracker);
-  const [a, b, c] = tracker.slots as (PlayerSlot | undefined)[];
+  const [a, b, c] = tracker.slots as ((typeof tracker.slots)[number] | undefined)[];
   return { tracker, lobby, a: a!, b: b!, c };
 }
 
