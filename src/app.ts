@@ -10,12 +10,12 @@ import { DebugPanel } from './debug/debugPanel';
 import { applyCourseOptions, DEFAULT_COURSE_OPTIONS, type CourseInfo, type CourseOptions } from './game/courseFormat';
 import { COURSES } from './game/courses';
 import { GameFlow, type Phase } from './game/gameFlow';
+import { allowReady, isTrackingLost, keyCommand, readInputs, TRACKER_MODE } from './game/controlRules';
 import { Lobby } from './game/lobby';
 import { Track } from './game/track';
 import { KeyboardInput } from './input/keyboardInput';
-import { mergeInputs, NEUTRAL_INPUT, type PlayerInput } from './input/playerInput';
 import { activeCameraId, chooseCamera, listCameras, startCamera, type CameraInfo } from './pose/camera';
-import { PlayerTracker, type TrackerMode } from './pose/playerTracker';
+import { PlayerTracker } from './pose/playerTracker';
 import { PoseService } from './pose/poseService';
 import { OverviewCamera } from './render/cameras';
 import { splitLayout } from './render/layout';
@@ -72,15 +72,6 @@ function initialOptions(): CourseOptions {
 }
 
 const isOptionKey = (v: string | undefined): v is keyof CourseOptions => !!v && v in OPTION_KEYS;
-
-const TRACKER_MODE: Record<Phase, TrackerMode> = {
-  startup: 'register',
-  register: 'register',
-  loading: 'loading',
-  countdown: 'race',
-  race: 'race',
-  results: 'race',
-};
 
 /**
  * Wires everything together and owns the main loop:
@@ -299,7 +290,7 @@ export class App {
     this.fps += (1 / Math.max(dt, 1e-3) - this.fps) * 0.05;
 
     this.processPoses();
-    this.flow.update(dt, this.readInputs());
+    this.flow.update(dt, readInputs(this.tracker.slots, this.keyboard));
     if (this.flow.phase !== this.lastPhase) this.enterPhase(this.flow.phase);
     this.lastPhase = this.flow.phase;
 
@@ -317,16 +308,10 @@ export class App {
     const events = this.tracker.update(frame, TRACKER_MODE[phase]);
     if (phase !== 'register' && phase !== 'loading') return;
 
-    const allowReady = phase !== 'register' || this.flow.phaseTime >= CONFIG.tracking.readyLockSeconds;
-    const command = this.lobby.handle(events, phase, allowReady);
+    const ready = allowReady(phase, this.flow.phaseTime, CONFIG.tracking.readyLockSeconds);
+    const command = this.lobby.handle(events, phase, ready);
     if (command === 'startLoading') this.flow.startLoading(this.tracker.slots.length);
     else if (command === 'cancelLoading') this.flow.cancelLoading();
-  }
-
-  private readInputs(): PlayerInput[] {
-    return this.tracker.slots.map((slot) =>
-      mergeInputs(slot.kind === 'pose' ? slot.gestures.read() : NEUTRAL_INPUT, this.keyboard.read(slot.number)),
-    );
   }
 
   /** Horse names / colors / coats in race order (by player number). */
@@ -486,7 +471,7 @@ export class App {
       progress: Math.min(1, h.s / race.track.length),
       // "HOPP!" until the jump is triggered (then the horse takes off by itself).
       jumpZone: this.flow.phase === 'race' && race.inJumpZone(i) && !h.airborne && h.pendingJump === null,
-      lostTracking: !!slot && slot.kind === 'pose' && t - slot.gestures.lastSeen > CONFIG.tracking.lostHintSeconds,
+      lostTracking: isTrackingLost(slot, t, CONFIG.tracking.lostHintSeconds),
       steerHint: h.lateral > edge ? -1 : h.lateral < -edge ? 1 : 0,
       finished: h.finished,
       speed: h.speed / CONFIG.horse.maxSpeed,
@@ -497,49 +482,39 @@ export class App {
   }
 
   private onKey(e: KeyboardEvent): void {
-    const dbg = CONFIG.keys.debugToggle;
-    if (e.code === dbg.code && e.ctrlKey === dbg.ctrl && e.altKey === dbg.alt && e.shiftKey === dbg.shift) {
-      e.preventDefault();
-      this.debug.toggle();
-      this.mountCameraPreview();
-      return;
-    }
-    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
-    // While choosing sounds the keys belong to the dialog, not to the game.
-    if (this.soundSettings.isOpen) return;
-    const phase = this.flow.phase;
-    switch (e.code) {
-      case 'Space':
-        e.preventDefault();
-        if (phase === 'register') {
-          this.lobby.setAllReady();
-          this.flow.startLoading(this.tracker.slots.length);
-        } else if (phase === 'loading') {
-          this.flow.skipLoading();
-        } else if (this.flow.togglePause()) {
-          this.showPauseState();
-        }
+    const command = keyCommand(e, this.flow.phase, this.soundSettings.isOpen);
+    if (command === 'debug' || (e.code === 'Space' && command)) e.preventDefault();
+    switch (command) {
+      case 'debug':
+        this.debug.toggle();
+        this.mountCameraPreview();
         break;
-      // Esc is no game key: it only leaves fullscreen (handled by the browser).
-      case 'KeyQ':
-        // Cancel the loading, abort the race or leave the award ceremony: back to the start screen.
-        if (phase === 'loading') this.flow.cancelLoading();
-        else if (phase === 'countdown' || phase === 'race' || phase === 'results') this.flow.toRegistration();
+      case 'readyAll':
+        this.lobby.setAllReady();
+        this.flow.startLoading(this.tracker.slots.length);
         break;
-      case 'KeyB':
-        // Loading: cancel. Race: end now, rank by position, then the award ceremony.
-        // Award ceremony: straight back to the start screen.
-        if (phase === 'loading') this.flow.cancelLoading();
-        else if (phase === 'results') this.flow.toRegistration();
-        else this.flow.endRace();
+      case 'skipLoading':
+        this.flow.skipLoading();
         break;
-      case 'Backspace':
-        if (phase === 'register') this.tracker.clear();
+      case 'togglePause':
+        if (this.flow.togglePause()) this.showPauseState();
         break;
-      case 'KeyT':
-        if (phase === 'register') this.tracker.addKeyboardPlayer();
+      case 'cancelLoading':
+        this.flow.cancelLoading();
         break;
-      case 'KeyF':
+      case 'toRegistration':
+        this.flow.toRegistration();
+        break;
+      case 'endRace':
+        this.flow.endRace();
+        break;
+      case 'clearPlayers':
+        this.tracker.clear();
+        break;
+      case 'addKeyboardPlayer':
+        this.tracker.addKeyboardPlayer();
+        break;
+      case 'fullscreen':
         this.toggleFullscreen();
         break;
     }
