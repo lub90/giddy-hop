@@ -25,6 +25,7 @@
     "@tensorflow/tfjs-backend-webgl": "^4.22.0",
     "@tensorflow/tfjs-converter": "^4.22.0",
     "@tensorflow/tfjs-core": "^4.22.0",
+    "body-controls": "github:lub90/body-controls#v0.1.0",
     "fflate": "^0.8.3",
     "i18next": "^26.4.2",
     "lil-gui": "^0.21.0",
@@ -42,5 +43,8 @@
     "vite-plugin-singlefile": "^2.3.3",
     "vitest": "^5.0.3",
     "workbox-window": "^7.4.1"
+  },
+  "allowScripts": {
+    "github:lub90/body-controls#0cadef9d158a1bbb6f6afb9c267230cec161c6d4": true
   }
 }

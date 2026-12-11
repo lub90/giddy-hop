@@ -1,13 +1,11 @@
 import { parse as parseYaml } from 'yaml';
-import { LANGUAGES, type Language, type Localized } from '../i18n/languages';
+import { LANGUAGES, type Localized } from '../i18n/languages';
 import { isJump, JUMP_TYPES, type CourseDef, type ObstacleDef, type ObstacleType, type SegmentDef } from './track';
 
 /**
  * Course files (courses/*.yaml) – see courses/README.md for the format.
  * This module validates them and converts them into the internal CourseDef.
  */
-
-export { LANGUAGES, type Language, type Localized };
 
 export const OBSTACLE_TYPES: readonly ObstacleType[] = [...JUMP_TYPES, 'cone', 'carrot'];
 

@@ -1,10 +1,10 @@
 import GUI from 'lil-gui';
+import { GESTURE_TUNABLES, type Range } from 'body-controls/debug';
+import type { GestureAnalyzer } from 'body-controls/locomotion';
+import type { PlayerSlot } from 'body-controls/players';
+import type { CameraView } from 'body-controls/ui';
 import { CONFIG } from '../config';
 import { clearOverrides, loadOverrides, saveOverrides } from '../core/persist';
-import type { GestureAnalyzer } from '../input/gestureAnalyzer';
-import type { PlayerSlot } from '../pose/playerTracker';
-import type { CameraView } from '../ui/cameraView';
-import { GESTURE_TUNABLES, type Range } from './gestureTunables';
 
 export const CONFIG_STORAGE_KEY = 'giddyhop.config.v1';
 /** Key used before the project was renamed; still read so tuned values survive. */

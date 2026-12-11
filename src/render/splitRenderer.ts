@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Rect } from './layout';
+import type { Rect } from 'body-controls/ui';
 
 export interface View {
   camera: THREE.PerspectiveCamera;

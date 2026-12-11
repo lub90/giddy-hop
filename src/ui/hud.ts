@@ -1,7 +1,7 @@
 import { gaitOf, type Gait, type GaitThresholds } from '../game/gait';
 import { t } from '../i18n';
 import type { RaceEvent, RaceEventType, SlowdownReason } from '../game/race';
-import type { Rect } from '../render/layout';
+import type { Rect } from 'body-controls/ui';
 import { EgoHorse } from './egoHorse';
 import { horseIconSvg, type HorseCoat } from './horseIcon';
 

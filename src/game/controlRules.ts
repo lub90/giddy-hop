@@ -1,8 +1,7 @@
+import type { KeyboardInput } from 'body-controls/keys';
+import { GestureAnalyzer, mergeInputs, NEUTRAL_INPUT, type PlayerInput } from 'body-controls/locomotion';
+import type { PlayerSlot, TrackerMode, TrackerOptions } from 'body-controls/players';
 import { CONFIG } from '../config';
-import { GestureAnalyzer } from '../input/gestureAnalyzer';
-import type { KeyboardInput } from '../input/keyboardInput';
-import { mergeInputs, NEUTRAL_INPUT, type PlayerInput } from '../input/playerInput';
-import type { PlayerSlot, TrackerMode, TrackerOptions } from '../pose/playerTracker';
 import type { Phase } from './gameFlow';
 
 /**

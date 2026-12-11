@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { fileURLToPath } from 'node:url';
+import { bodyControlsAliases } from 'body-controls/vite';
 
 const stub = (file: string) => fileURLToPath(new URL(`./src/vendor/${file}`, import.meta.url));
 
@@ -65,9 +66,9 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       alias: {
-        // pose-detection imports these packages, but we only use MoveNet on WebGL.
-        '@mediapipe/pose': stub('mediapipe-pose-stub.ts'),
-        '@tensorflow/tfjs-backend-webgpu': stub('tfjs-webgpu-stub.ts'),
+        // pose-detection imports @mediapipe/pose and the WebGPU backend, but only MoveNet on WebGL is used:
+        // body-controls stubs them (applies to Vitest too).
+        ...bodyControlsAliases(),
         // No service worker in the single file (it cannot work via file://).
         ...(single ? { 'virtual:pwa-register': stub('pwa-register-stub.ts') } : {}),
       },

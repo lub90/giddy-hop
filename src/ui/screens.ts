@@ -1,15 +1,14 @@
+import type { CameraInfo } from 'body-controls/camera';
+import type { PlayerSlot, PlayerTracker } from 'body-controls/players';
+import { escapeHtml } from 'body-controls/pose';
+import { cameraArea, cardStatus, gestureHints, slotCards, type CardStatus } from 'body-controls/ui';
 import { CONFIG } from '../config';
 import { courseStats, type CourseInfo, type CourseOptions } from '../game/courseFormat';
 import type { RaceResult } from '../game/race';
 import { currentLanguage, LANGUAGE_NAMES, LANGUAGES, localized, t } from '../i18n';
-import type { CameraInfo } from '../pose/camera';
 import { horseIconSvg, type HorseCoat } from './horseIcon';
-import type { PlayerSlot, PlayerTracker } from '../pose/playerTracker';
-import { cameraArea, cardStatus, gestureHints, slotCards, type CardStatus } from './signIn';
 
 const ROSETTES = ['🥇', '🥈', '🥉', '🎀'];
-
-const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function formatTime(time: number | null): string {
   if (time === null) return '–';

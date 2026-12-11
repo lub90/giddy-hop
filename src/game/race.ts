@@ -1,6 +1,6 @@
+import { NEUTRAL_INPUT, type PlayerInput } from 'body-controls/locomotion';
+import { approach, clamp, damp } from 'body-controls/pose';
 import { CONFIG, type Config } from '../config';
-import { approach, clamp, damp } from '../core/math';
-import { NEUTRAL_INPUT, type PlayerInput } from '../input/playerInput';
 import { Horse } from './horse';
 import { isJump, type ObstacleType, type Track, type TrackObstacle } from './track';
 

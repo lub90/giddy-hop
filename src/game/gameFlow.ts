@@ -1,5 +1,5 @@
+import type { PlayerInput } from 'body-controls/locomotion';
 import { CONFIG } from '../config';
-import type { PlayerInput } from '../input/playerInput';
 import { Race, type RaceConfig } from './race';
 import type { Track } from './track';
 

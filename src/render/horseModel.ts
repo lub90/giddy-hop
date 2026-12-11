@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp } from '../core/math';
+import { clamp } from 'body-controls/pose';
 import type { Horse } from '../game/horse';
 import type { Track } from '../game/track';
 import { MAX_PITCH, type CelebrationPose } from './celebration';
